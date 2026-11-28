@@ -2,6 +2,7 @@ package hamlib
 
 import (
 	"testing"
+	"time"
 
 	"github.com/ftl/hamradio/bandplan"
 	hl "github.com/ftl/hl-go"
@@ -89,4 +90,88 @@ func TestEmitUsesTheAsyncRunner(t *testing.T) {
 			assert.Equal(t, 1, runCount, "the listeners must be notified through the async runner")
 		})
 	}
+}
+
+func TestEmitPolledChanges_TheFrequencyOfTheCurrentVFOOnAnotherVFOIsNotEmitted(t *testing.T) {
+	c, bands := setupPolledClient(t)
+	t0 := time.Now()
+
+	c.emitPolledChanges(hl.VFOA, settledVFOs(), t0)
+	// the rig reports the current VFO for both VFOs right after a VFO switch
+	c.emitPolledChanges(hl.VFOA, collidingVFOs(), t0.Add(500*time.Millisecond))
+	c.emitPolledChanges(hl.VFOA, collidingVFOs(), t0.Add(1000*time.Millisecond))
+	c.emitPolledChanges(hl.VFOA, settledVFOs(), t0.Add(1500*time.Millisecond))
+
+	assert.Equal(t, []bandChange{
+		{vfo: model.VFO1, band: model.Band10m},
+		{vfo: model.VFO2, band: model.Band15m},
+	}, *bands, "the reports during the switch never reach the listeners")
+	assert.Equal(t, model.Band15m, c.lastState[model.VFO2].band, "VFO2 keeps its band")
+}
+
+func TestEmitPolledChanges_TwoVFOsOnOneFrequencyAreEmittedWhenTheyStay(t *testing.T) {
+	c, bands := setupPolledClient(t)
+	t0 := time.Now()
+
+	c.emitPolledChanges(hl.VFOA, settledVFOs(), t0)
+	c.emitPolledChanges(hl.VFOA, collidingVFOs(), t0.Add(500*time.Millisecond))
+	c.emitPolledChanges(hl.VFOA, collidingVFOs(), t0.Add(2500*time.Millisecond))
+
+	assert.Equal(t, bandChange{vfo: model.VFO2, band: model.Band10m}, (*bands)[2],
+		"the rig is believed when it keeps reporting the same frequency")
+}
+
+func TestEmitPolledChanges_AnotherFrequencyOnAnotherVFOIsEmittedAtOnce(t *testing.T) {
+	c, bands := setupPolledClient(t)
+	t0 := time.Now()
+	changed := settledVFOs()
+	changed[model.VFO2] = vfoState{vfo: hl.VFOB, band: model.Band20m, frequency: 14000000}
+
+	c.emitPolledChanges(hl.VFOA, settledVFOs(), t0)
+	c.emitPolledChanges(hl.VFOA, changed, t0.Add(500*time.Millisecond))
+
+	assert.Equal(t, bandChange{vfo: model.VFO2, band: model.Band20m}, (*bands)[2], "no settling time without a collision")
+}
+
+func TestEmitPolledChanges_TheCurrentVFOIsNeverDelayed(t *testing.T) {
+	c, bands := setupPolledClient(t)
+	state := []vfoState{{vfo: hl.VFOA, band: model.Band10m, frequency: 28000000}, {vfo: hl.VFOB}}
+
+	c.emitPolledChanges(hl.VFOA, state, time.Now())
+
+	assert.Equal(t, []bandChange{{vfo: model.VFO1, band: model.Band10m}}, *bands)
+}
+
+func settledVFOs() []vfoState {
+	return []vfoState{
+		{vfo: hl.VFOA, band: model.Band10m, frequency: 28000000},
+		{vfo: hl.VFOB, band: model.Band15m, frequency: 21000000},
+	}
+}
+
+func collidingVFOs() []vfoState {
+	result := settledVFOs()
+	result[model.VFO2] = vfoState{vfo: hl.VFOB, band: model.Band10m, frequency: 28000000}
+	return result
+}
+
+func setupPolledClient(t *testing.T) (*Client, *[]bandChange) {
+	t.Helper()
+	c := New("localhost:4532", bandplan.IARURegion1, "VFOA", "VFOB", func(f func()) { f() })
+	spy := new(bandChangeSpy)
+	c.Notify(spy)
+	return c, &spy.changes
+}
+
+type bandChange struct {
+	vfo  model.VFOID
+	band model.Band
+}
+
+type bandChangeSpy struct {
+	changes []bandChange
+}
+
+func (s *bandChangeSpy) VFOBandChanged(vfo model.VFOID, band model.Band) {
+	s.changes = append(s.changes, bandChange{vfo: vfo, band: band})
 }

@@ -366,6 +366,7 @@ func (f *SpotFilter) emitOnResolvedChange(update func()) {
 	if oldBand == f.selectedBand() && oldMode == f.selectedMode() {
 		return
 	}
+	log.Printf("spot filter %s: resolved band %q -> %q, mode %q -> %q", f.id, oldBand, f.selectedBand(), oldMode, f.selectedMode())
 	f.emitChanged()
 }
 

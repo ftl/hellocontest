@@ -95,6 +95,57 @@ func TestBandmap_Navigation_FollowsTheFocusedVFO(t *testing.T) {
 	}
 }
 
+func TestBandmap_FocusChange_KeepsTheBandOfTheBoundVFO(t *testing.T) {
+	bandmap, frames := setupRunningBandmap(t)
+	defer bandmap.Close()
+
+	bandmap.RadioChanged("radio", false)
+	bandmap.VFOBandChanged(model.VFO1, model.Band80m)
+	bandmap.VFOModeChanged(model.VFO1, model.ModeCW)
+	bandmap.VFOFrequencyChanged(model.VFO1, 3535000)
+	bandmap.VFOBandChanged(model.VFO2, model.Band20m)
+	bandmap.VFOModeChanged(model.VFO2, model.ModeCW)
+	bandmap.VFOFrequencyChanged(model.VFO2, 14035000)
+	bandmap.FocusedVFOChanged(model.VFO2)
+
+	bandmap.SetFilterBand(model.SpotFilterBand{Kind: model.SpotFilterVFO2})
+	bandmap.SetFilterMode(model.SpotFilterMode{Kind: model.SpotFilterVFO2})
+	bandmap.Add(model.Spot{Call: model.MustParseCallsign("dl1abc"), Frequency: 3535000, Band: model.Band80m, Mode: model.ModeCW, Time: time.Now()})
+	bandmap.Add(model.Spot{Call: model.MustParseCallsign("dl2abc"), Frequency: 14035000, Band: model.Band20m, Mode: model.ModeCW, Time: time.Now()})
+
+	// Add delivers no frame, therefore the test asks for one
+	bandmap.Show()
+	frame := waitForFrameMatching(t, frames, func(frame model.BandmapFrame) bool {
+		return len(frame.Rows) > 0
+	})
+	require.Equal(t, []model.Band{model.Band20m}, rowBands(frame), "the filter is bound to VFO2")
+	for len(frames) > 0 {
+		<-frames
+	}
+
+	// the operator switches the radio to VFO1, the filter stays with VFO2
+	bandmap.FocusedVFOChanged(model.VFO1)
+
+	frame = waitForFrame(t, frames)
+	assert.Equal(t, []model.Band{model.Band20m}, rowBands(frame), "the rows keep the band of VFO2")
+	assert.Equal(t, model.SpotFilterBand{Kind: model.SpotFilterVFO2}, frame.Filter.Band)
+}
+
+func rowBands(frame model.BandmapFrame) []model.Band {
+	result := make([]model.Band, 0, len(frame.Rows))
+	for _, row := range frame.Rows {
+		band := row.Entry.Band
+		if row.Kind == model.MarkerRow {
+			band = row.Marker.Band
+		}
+		if len(result) > 0 && result[len(result)-1] == band {
+			continue
+		}
+		result = append(result, band)
+	}
+	return result
+}
+
 func TestBandmap_EntryOnFrequency_IsReportedPerVFO(t *testing.T) {
 	// Add does not trigger an update, therefore this test needs the update ticker
 	bandmap, _ := setupRunningBandmapWithPeriod(t, 10*time.Millisecond)

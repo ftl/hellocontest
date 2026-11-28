@@ -17,6 +17,9 @@ import (
 const (
 	doBufferSize = 10
 	pttThreshold = 4 // number of consecutive PTT-off polls before emitting PTT-off
+	// how long another VFO must report the frequency of the current VFO before the rig
+	// is believed, see emitPolledChanges
+	vfoCollisionSettlingTime = 1500 * time.Millisecond
 )
 
 type Client struct {
@@ -43,6 +46,8 @@ type Client struct {
 	ptt         bool
 	pttOffCount int
 
+	lastSample         []vfoState
+	sampleSince        []time.Time
 	frequencyLock      sync.Mutex
 	pendingFrequency   []model.Frequency
 	frequencyScheduled []bool
@@ -79,6 +84,8 @@ func New(address string, bandplan bandplan.Bandplan, vfo1, vfo2 string, asyncRun
 		currentVFO:      hl.CurrVFO,
 		singleVFO:       singleVFO,
 		lastState:       make([]vfoState, int(model.VFOCount)),
+		lastSample:      make([]vfoState, int(model.VFOCount)),
+		sampleSince:     make([]time.Time, int(model.VFOCount)),
 		audioLevel:      make([]float64, int(model.VFOCount)),
 
 		pendingFrequency:   make([]model.Frequency, int(model.VFOCount)),
@@ -146,10 +153,7 @@ func (c *Client) run() {
 				c.emitCurrentVFOChanged(lastVFO, currentVFO)
 				c.updateTXVFO(currentState)
 
-				for vfo := range model.VFOCount {
-					c.emitChangeNotifications(vfo, c.lastState[vfo], currentState[vfo])
-					c.lastState[vfo] = currentState[vfo]
-				}
+				c.emitPolledChanges(currentVFO, currentState, time.Now())
 
 				c.pollPTT(currentState)
 			}
@@ -163,6 +167,40 @@ func (c *Client) run() {
 			}
 		}
 	}()
+}
+
+func (c *Client) emitPolledChanges(currentVFO hl.VFO, state []vfoState, now time.Time) {
+	currentVFOID, currentVFOKnown := c.toVFOID(currentVFO)
+	for vfo := range model.VFOCount {
+		if state[vfo] != c.lastSample[vfo] {
+			c.lastSample[vfo] = state[vfo]
+			c.sampleSince[vfo] = now
+		}
+		if currentVFOKnown && c.collidesWithCurrentVFO(model.VFOID(vfo), currentVFOID, state, now) {
+			continue
+		}
+
+		c.emitChangeNotifications(model.VFOID(vfo), c.lastState[vfo], state[vfo])
+		c.lastState[vfo] = state[vfo]
+	}
+}
+
+func (c *Client) collidesWithCurrentVFO(vfo model.VFOID, currentVFO model.VFOID, state []vfoState, now time.Time) bool {
+	if vfo == currentVFO {
+		return false
+	}
+	if state[vfo].frequency != state[currentVFO].frequency {
+		return false
+	}
+	// for a moment after a VFO switch the rig reports the frequency of the current VFO for
+	// every VFO. Two VFOs may also really sit on one frequency, therefore the rig is
+	// believed when it reports the same frequency for the whole settling time.
+	if now.Sub(c.sampleSince[vfo]) >= vfoCollisionSettlingTime {
+		return false
+	}
+
+	log.Printf("hamlib: VFO%d reports the frequency of the current VFO (%.0f), waiting for the rig to settle", vfo+1, state[vfo].frequency)
+	return true
 }
 
 // pollPTT reads the radio-wide PTT state and applies debounce.

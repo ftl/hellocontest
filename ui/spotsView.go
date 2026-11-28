@@ -105,17 +105,8 @@ func (v *spotsView) RepaintForThemeChange() {
 }
 
 func (v *spotsView) ShowFrame(frame model.BandmapFrame) {
-	// a new filter or a new order changes the position of every row, folding does not
-	filterChanged := v.currentFrame.Filter.Band != frame.Filter.Band ||
-		v.currentFrame.Filter.Mode != frame.Filter.Mode ||
-		v.currentFrame.Filter.SortBy != frame.Filter.SortBy ||
-		v.currentFrame.Filter.Descending != frame.Filter.Descending
-	bandChanged := filterChanged ||
-		v.currentFrame.ActiveBand != frame.ActiveBand ||
-		v.currentFrame.VisibleBand != frame.VisibleBand
 	selectionChanged := v.currentFrame.SelectedEntry.ID != frame.SelectedEntry.ID
 
-	oldFrame := v.currentFrame
 	v.currentFrame = frame
 
 	v.filterArea.ShowFrame(frame.Filter)
@@ -123,20 +114,13 @@ func (v *spotsView) ShowFrame(frame model.BandmapFrame) {
 
 	// the table moves the selection when rows come and go, therefore those changes of the
 	// selection do not reach the controller
-	rowsRemoved := false
 	v.withSuppressedSelection(func() {
-		if bandChanged {
-			v.reloadTable(frame)
-		} else {
-			rowsRemoved = v.applyIncrementalDiff(oldFrame, frame)
-		}
+		v.applyRows(frame)
 	})
 
-	// a removed row makes the table select its neighbor, therefore the selection of the
-	// controller is applied again
-	if selectionChanged || bandChanged || rowsRemoved {
-		v.applySelection(frame)
-	}
+	// a spot keeps its value only for the moment: every frame may put it into another row,
+	// therefore the selection of the controller is applied again on every frame
+	v.applySelection(frame, selectionChanged)
 }
 
 func (v *spotsView) buildTable() {
@@ -260,42 +244,20 @@ func (v *spotsView) chooseFromContextMenu(pos *qtlib.QPoint, text string) bool {
 
 // --- Table updates ---------------------------------------------------------
 
-func (v *spotsView) applyIncrementalDiff(oldFrame, newFrame model.BandmapFrame) bool {
-	visited := make(map[model.BandmapEntryID]bool, len(newFrame.Rows))
-	var toInsert []model.BandmapEntryID
-
-	for _, row := range newFrame.Rows {
-		visited[row.ID()] = true
-		if oldIdx, existed := oldFrame.IndexOf(row.ID()); existed {
-			v.updateRow(oldIdx, row)
-		} else {
-			toInsert = append(toInsert, row.ID())
-		}
+func (v *spotsView) applyRows(frame model.BandmapFrame) {
+	// the frame defines the order of the rows, and that order changes with the value and
+	// the age of the spots. Therefore every row is written at its place in the frame, and
+	// only the number of rows is adapted here.
+	rowCount := v.model.RowCount(gc(qtlib.NewQModelIndex()))
+	if rowCount > len(frame.Rows) {
+		v.model.RemoveRows(len(frame.Rows), rowCount-len(frame.Rows), gc(qtlib.NewQModelIndex()))
 	}
-
-	rowsRemoved := false
-	for i := len(oldFrame.Rows) - 1; i >= 0; i-- {
-		if !visited[oldFrame.Rows[i].ID()] {
-			v.model.RemoveRows(i, 1, gc(qtlib.NewQModelIndex()))
-			rowsRemoved = true
-		}
-	}
-
-	for _, id := range toInsert {
-		idx, ok := newFrame.IndexOf(id)
-		if !ok {
-			continue
-		}
-		v.insertRow(idx, newFrame.Rows[idx])
-	}
-
-	return rowsRemoved
-}
-
-func (v *spotsView) reloadTable(frame model.BandmapFrame) {
-	ClearTableRows(v.model)
 	for i, row := range frame.Rows {
-		v.insertRow(i, row)
+		if i < rowCount {
+			v.updateRow(i, row)
+		} else {
+			v.insertRow(i, row)
+		}
 	}
 }
 
@@ -380,17 +342,22 @@ func (v *spotsView) buildSpotRow(entry model.BandmapEntry) []*qtlib.QStandardIte
 	return items
 }
 
-func (v *spotsView) applySelection(frame model.BandmapFrame) {
+func (v *spotsView) applySelection(frame model.BandmapFrame, scrollToSelection bool) {
 	v.withSuppressedSelection(func() {
 		sel := v.table.SelectionModel()
 		idx, ok := frame.IndexOf(frame.SelectedEntry.ID)
+		// the selected spot disappears when it is filtered out or when it ages out
 		if frame.SelectedEntry.ID == model.NoEntryID || !ok {
 			sel.ClearSelection()
 			return
 		}
 		modelIdx := v.model.Index(idx, 0, gc(qtlib.NewQModelIndex()))
 		sel.Select(modelIdx, qtlib.QItemSelectionModel__ClearAndSelect|qtlib.QItemSelectionModel__Rows)
-		v.table.ScrollTo(modelIdx, qtlib.QAbstractItemView__EnsureVisible)
+		// only a new selection moves the table, otherwise the operator cannot scroll
+		// through the list while a spot is selected
+		if scrollToSelection {
+			v.table.ScrollTo(modelIdx, qtlib.QAbstractItemView__EnsureVisible)
+		}
 	})
 }
 

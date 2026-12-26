@@ -408,12 +408,12 @@ func (c *cluster) isSpotterRelevant(spotter string) bool {
 }
 
 func (c *cluster) findSpotterRegion(spotter string) (string, string, bool) {
-	dashIndex := strings.Index(spotter, "-")
+	before, _, ok0 := strings.Cut(spotter, "-")
 	var spotterCallString string
-	if dashIndex == -1 {
+	if !ok0 {
 		spotterCallString = spotter
 	} else {
-		spotterCallString = spotter[:dashIndex]
+		spotterCallString = before
 	}
 	spotterCall, err := model.ParseCallsign(spotterCallString)
 	if err != nil {

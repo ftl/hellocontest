@@ -619,10 +619,7 @@ func (v *settingsView) SetContestCallHistoryFieldName(i int, value string) {
 	}
 	v.doIgnore(func() {
 		combo := v.callHistoryFieldRows[i].combo
-		idx := combo.FindText(value)
-		if idx < 0 {
-			idx = 0
-		}
+		idx := max(combo.FindText(value), 0)
 		combo.SetCurrentIndex(idx)
 	})
 }

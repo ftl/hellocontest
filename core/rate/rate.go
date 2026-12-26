@@ -20,12 +20,10 @@ func (f RateUpdatedListenerFunc) RateUpdated(rate model.QSORate) {
 
 func NewCounter(clock model.Clock, asyncRunner model.AsyncRunner) *Counter {
 	result := &Counter{
-		QSORate: model.QSORate{
-			QSOsPerHours: make(model.QSOsPerHours),
-		},
-		clock:       clock,
-		view:        new(nullView),
-		asyncRunner: asyncRunner,
+		QSOsPerHours: make(model.QSOsPerHours),
+		clock:        clock,
+		view:         new(nullView),
+		asyncRunner:  asyncRunner,
 		isRunning: func(time.Time) bool {
 			return true
 		},

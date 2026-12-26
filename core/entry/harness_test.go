@@ -3,6 +3,7 @@ package entry_test
 import (
 	"fmt"
 	"reflect"
+	"slices"
 	"testing"
 	"time"
 
@@ -1338,13 +1339,7 @@ func (s *Scenario) AssertVFOSwitcherTXCalled(vfo model.VFOID) *Scenario {
 		s.t.Error("vfoSwitcher spy not wired (call WithVFOSwitcher() in setup)")
 		return s
 	}
-	found := false
-	for _, v := range s.vfoSwitcher.calledTXWith {
-		if v == vfo {
-			found = true
-			break
-		}
-	}
+	found := slices.Contains(s.vfoSwitcher.calledTXWith, vfo)
 	assert.True(s.t, found, "expected vfoSwitcher.SetTXVFO(%v) to be called", vfo)
 	return s
 }
@@ -1393,13 +1388,7 @@ func (s *Scenario) AssertVFOSwitcherCurrentCalled(vfo model.VFOID) *Scenario {
 		s.t.Error("vfoSwitcher spy not wired (call WithVFOSwitcher() in setup)")
 		return s
 	}
-	found := false
-	for _, v := range s.vfoSwitcher.calledCurrentWith {
-		if v == vfo {
-			found = true
-			break
-		}
-	}
+	found := slices.Contains(s.vfoSwitcher.calledCurrentWith, vfo)
 	assert.True(s.t, found, "expected vfoSwitcher.SetCurrentVFO(%v) to be called", vfo)
 	return s
 }

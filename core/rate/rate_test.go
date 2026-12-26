@@ -61,7 +61,7 @@ func TestQSOList_AddTwoQSOs(t *testing.T) {
 func TestQSOList_OrderByQSOTime(t *testing.T) {
 	now := time.Now()
 	list := new(qsoList)
-	for i := 0; i < 10; i++ {
+	for i := range 10 {
 		offset := 0
 		if i%2 == 0 {
 			offset = 10
@@ -77,7 +77,7 @@ func TestQSOList_OrderByQSOTime(t *testing.T) {
 func TestQSOList_RemoveBefore(t *testing.T) {
 	now := time.Now()
 	list := new(qsoList)
-	for i := 0; i < 10; i++ {
+	for i := range 10 {
 		offset := 0
 		if i%2 == 0 {
 			offset = 10
@@ -97,7 +97,7 @@ func TestQSOList_RemoveBefore(t *testing.T) {
 func TestQSOList_RemoveQSO(t *testing.T) {
 	now := time.Now()
 	list := new(qsoList)
-	for i := 0; i < 10; i++ {
+	for i := range 10 {
 		list.Add(model.QSO{MyNumber: model.QSONumber(i + 1 + (i % 2)), Time: now.Add(time.Duration(-(10 - i)) * time.Minute)})
 	}
 
@@ -114,7 +114,7 @@ func TestQSOList_RemoveQSO(t *testing.T) {
 func TestQSOList_LengthAfter(t *testing.T) {
 	now := time.Now()
 	list := new(qsoList)
-	for i := 0; i < 10; i++ {
+	for i := range 10 {
 		list.Add(model.QSO{MyNumber: model.QSONumber(i + 1 + (i % 2)), Time: now.Add(time.Duration(-(10 - i)) * time.Minute)})
 	}
 

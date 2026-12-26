@@ -570,13 +570,13 @@ func buildFileFilter(patterns []string) string {
 	if len(patterns) == 0 {
 		return "All Files (*)"
 	}
-	result := ""
+	var result strings.Builder
 	for i, p := range patterns {
 		if i > 0 {
-			result += ";;"
+			result.WriteString(";;")
 		}
-		result += fmt.Sprintf("Files (%s)", p)
+		result.WriteString(fmt.Sprintf("Files (%s)", p))
 	}
-	result += ";;All Files (*)"
-	return result
+	result.WriteString(";;All Files (*)")
+	return result.String()
 }

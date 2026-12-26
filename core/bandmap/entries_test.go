@@ -59,10 +59,8 @@ func TestEntry_Add_OnlySameCallAndSimilarFrequency(t *testing.T) {
 	for _, tc := range tt {
 		t.Run(tc.desc, func(t *testing.T) {
 			entry := Entry{
-				BandmapEntry: model.BandmapEntry{
-					Call:      model.MustParseCallsign("dl1abc"),
-					Frequency: frequency,
-				},
+				Call:      model.MustParseCallsign("dl1abc"),
+				Frequency: frequency,
 			}
 
 			_, added := entry.Add(model.Spot{Call: model.MustParseCallsign(tc.call), Frequency: tc.frequency})
@@ -75,7 +73,7 @@ func TestEntry_Add_MaintainsLastHeard(t *testing.T) {
 	call := model.MustParseCallsign("dl1abc")
 	frequency := model.Frequency(7035000)
 	now := time.Now()
-	entry := Entry{BandmapEntry: model.BandmapEntry{Call: call, Frequency: frequency}}
+	entry := Entry{Call: call, Frequency: frequency}
 
 	entry.Add(model.Spot{Call: call, Frequency: frequency, Time: now.Add(-1 * time.Hour)})
 	assert.Equal(t, now.Add(-1*time.Hour), entry.LastHeard)
@@ -93,7 +91,7 @@ func TestEntry_Add_MaintainsLastHeard(t *testing.T) {
 func TestEntry_Add_MaintainsFrequency(t *testing.T) {
 	call := model.MustParseCallsign("dl1abc")
 	frequency := model.Frequency(7035000)
-	entry := Entry{BandmapEntry: model.BandmapEntry{Call: call, Frequency: frequency}}
+	entry := Entry{Call: call, Frequency: frequency}
 	entry.Add(model.Spot{Call: call, Frequency: frequency})
 
 	entry.Add(model.Spot{Call: call, Frequency: frequency + 18})
@@ -113,7 +111,7 @@ func TestEntry_Add_MaintainsHighestRankedSource(t *testing.T) {
 	call := model.MustParseCallsign("dl1abc")
 	frequency := model.Frequency(7035000)
 	now := time.Now()
-	entry := Entry{BandmapEntry: model.BandmapEntry{Call: call, Frequency: frequency}}
+	entry := Entry{Call: call, Frequency: frequency}
 
 	entry.Add(model.Spot{Call: call, Frequency: frequency, Source: model.SkimmerSpot, Time: now})
 	assert.Equal(t, model.SkimmerSpot, entry.Source)
@@ -129,7 +127,7 @@ func TestEntry_RemoveSpotsBefore(t *testing.T) {
 	call := model.MustParseCallsign("dl1abc")
 	frequency := model.Frequency(7035000)
 	now := time.Now()
-	entry := Entry{BandmapEntry: model.BandmapEntry{Call: call, Frequency: frequency}}
+	entry := Entry{Call: call, Frequency: frequency}
 	entry.Add(model.Spot{Call: call, Frequency: frequency, Source: model.ManualSpot, Time: now.Add(-10 * time.Hour)})
 	entry.Add(model.Spot{Call: call, Frequency: frequency, Source: model.SkimmerSpot, Time: now.Add(-5 * time.Hour)})
 	entry.Add(model.Spot{Call: call, Frequency: frequency, Source: model.RBNSpot, Time: now.Add(-1 * time.Hour)})
@@ -236,7 +234,7 @@ func TestEntries_findIndexForInsert(t *testing.T) {
 		},
 	}
 	newEntry := func(value int) *Entry {
-		return &Entry{BandmapEntry: model.BandmapEntry{Frequency: model.Frequency(value)}}
+		return &Entry{Frequency: model.Frequency(value)}
 	}
 	for _, tc := range tt {
 		t.Run(tc.desc, func(t *testing.T) {
@@ -317,7 +315,7 @@ func TestEntries_insert(t *testing.T) {
 		},
 	}
 	newEntry := func(value int) *Entry {
-		return &Entry{BandmapEntry: model.BandmapEntry{Frequency: model.Frequency(value)}}
+		return &Entry{Frequency: model.Frequency(value)}
 	}
 	for _, tc := range tt {
 		t.Run(tc.desc, func(t *testing.T) {

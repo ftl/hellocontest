@@ -2,6 +2,7 @@ package logbook
 
 import (
 	"fmt"
+	"slices"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -132,11 +133,8 @@ func (s *testScorer) AddMuted(qso model.QSO) model.QSOScore {
 
 	callsign := qso.Callsign.String()
 	result := s.scores[callsign]
-	for _, w := range s.worked {
-		if w == callsign {
-			result.Duplicate = true
-			break
-		}
+	if slices.Contains(s.worked, callsign) {
+		result.Duplicate = true
 	}
 	s.worked = append(s.worked, callsign)
 	return result

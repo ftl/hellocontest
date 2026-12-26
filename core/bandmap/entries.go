@@ -28,15 +28,13 @@ type Entry struct {
 
 func NewEntry(spot model.Spot) Entry {
 	return Entry{
-		BandmapEntry: model.BandmapEntry{
-			Call:      spot.Call,
-			Frequency: spot.Frequency,
-			Band:      spot.Band,
-			Mode:      spot.Mode,
-			LastHeard: spot.Time,
-			Source:    spot.Source,
-			SpotCount: 1,
-		},
+		Call:      spot.Call,
+		Frequency: spot.Frequency,
+		Band:      spot.Band,
+		Mode:      spot.Mode,
+		LastHeard: spot.Time,
+		Source:    spot.Source,
+		SpotCount: 1,
 
 		spots: []model.Spot{spot},
 	}

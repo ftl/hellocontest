@@ -146,11 +146,11 @@ func (m *AppView) SelectSaveFile(title string, patterns ...string) (string, bool
 	return args.String(0), args.Bool(1), args.Error(2)
 }
 
-func (m *AppView) ShowInfoDialog(format string, args ...interface{}) {
+func (m *AppView) ShowInfoDialog(format string, args ...any) {
 	m.Called(format, args)
 }
 
-func (m *AppView) ShowErrorDialog(format string, args ...interface{}) {
+func (m *AppView) ShowErrorDialog(format string, args ...any) {
 	m.Called(format, args)
 }
 
@@ -296,7 +296,7 @@ func (m *EntryView) SetEditingMarker(vfo model.VFOID, active bool) {
 	m.Called(vfo, active)
 }
 
-func (m *EntryView) ShowMessage(vfo model.VFOID, args ...interface{}) {
+func (m *EntryView) ShowMessage(vfo model.VFOID, args ...any) {
 	if !m.active {
 		return
 	}
@@ -374,7 +374,7 @@ type KeyerView struct {
 	mock.Mock
 }
 
-func (m *KeyerView) ShowMessage(args ...interface{}) {
+func (m *KeyerView) ShowMessage(args ...any) {
 	m.Called(args)
 }
 

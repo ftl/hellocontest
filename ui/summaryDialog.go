@@ -109,10 +109,7 @@ func (d *summaryDialog) Show() bool {
 }
 
 func selectComboValue(combo *qtlib.QComboBox, value string) {
-	idx := combo.FindText(value)
-	if idx < 0 {
-		idx = 0
-	}
+	idx := max(combo.FindText(value), 0)
 	combo.SetCurrentIndex(idx)
 }
 

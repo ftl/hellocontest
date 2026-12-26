@@ -17,10 +17,10 @@ func newServiceStatus(asyncRunner model.AsyncRunner) *ServiceStatus {
 type ServiceStatus struct {
 	asyncRunner model.AsyncRunner
 	status      map[model.Service]bool
-	listeners   []interface{}
+	listeners   []any
 }
 
-func (s *ServiceStatus) Notify(listener interface{}) {
+func (s *ServiceStatus) Notify(listener any) {
 	s.listeners = append(s.listeners, listener)
 	if serviceStatusListener, ok := listener.(model.ServiceStatusListener); ok {
 		for service, available := range s.status {

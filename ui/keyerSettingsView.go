@@ -93,7 +93,7 @@ func (v *keyerSettingsView) buildMacroTab(workmode model.Workmode) *qtlib.QWidge
 	grid.AddWidget2(qtlib.NewQLabel3("Macro").QWidget, 0, 2)
 
 	idx := int(workmode) - 1
-	for i := 0; i < keyerMacroCount; i++ {
+	for i := range keyerMacroCount {
 		row := i + 1
 		slot := i
 
@@ -225,10 +225,7 @@ func (v *keyerSettingsView) SetPresetNames(names []string) {
 
 func (v *keyerSettingsView) SetPreset(name string) {
 	v.doIgnore(func() {
-		idx := v.presetCombo.FindText(name)
-		if idx < 0 {
-			idx = 0
-		}
+		idx := max(v.presetCombo.FindText(name), 0)
 		v.presetCombo.SetCurrentIndex(idx)
 	})
 }

@@ -1,6 +1,6 @@
 module github.com/ftl/hellocontest
 
-go 1.26
+go 1.27
 
 require (
 	github.com/ftl/cabrillo v0.4.0

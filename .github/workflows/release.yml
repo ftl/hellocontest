@@ -80,7 +80,7 @@ jobs:
       - name: Set up Go
         uses: actions/setup-go@v4
         with:
-          go-version: "1.26.0"
+          go-version: "1.27.5"
         id: go
 
       - name: Version Number
@@ -161,7 +161,7 @@ jobs:
       - name: Set up Go
         uses: actions/setup-go@v4
         with:
-          go-version: "1.26.0"
+          go-version: "1.27.5"
 
       # the stage cache of flatpak-builder, the build directory itself is transient and
       # would only make the cache big

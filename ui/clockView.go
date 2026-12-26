@@ -81,10 +81,7 @@ func (v *clockView) paint() {
 	usableW := float64(v.widget.Width()) * clockFillFraction
 	usableH := float64(v.widget.Height()) * clockFillFraction
 	scale := min(usableW/baseW, usableH/baseH)
-	size := int(clockBasePixelSize * scale)
-	if size < 1 {
-		size = 1
-	}
+	size := max(int(clockBasePixelSize*scale), 1)
 
 	font.SetPixelSize(size)
 	painter.SetFont(font)

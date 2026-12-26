@@ -3,6 +3,7 @@ package ui
 import (
 	"fmt"
 	"math"
+	"slices"
 	"time"
 
 	qtlib "github.com/mappu/miqt/qt6"
@@ -186,8 +187,8 @@ func (g *scoreGraph) paint() {
 	g.fillBackground(painter, layout, bgRGB)
 	g.drawLowZone(painter, layout, lowZoneRGB, lowZoneBorderRGB, fgRGB)
 
-	for i := len(g.graphs) - 1; i >= 0; i-- {
-		g.drawBand(painter, layout, g.graphs[i])
+	for _, v := range slices.Backward(g.graphs) {
+		g.drawBand(painter, layout, v)
 	}
 
 	g.drawTimeDivisions(painter, layout, fgRGB)
@@ -352,7 +353,7 @@ func (g *scoreGraph) drawBand(painter *qtlib.QPainter, layout graphLayout, graph
 	if g.pointsBinGoal > 0 {
 		valueScaling = layout.pointsLowZoneHeight / g.pointsBinGoal
 	}
-	for i := 0; i < valueCount; i++ {
+	for i := range valueCount {
 		startX := float64(i)*layout.binWidth + layout.leftLegendWidth
 		endX := float64(i+1)*layout.binWidth + layout.leftLegendWidth
 		value := float64(datapoints[i].Points)

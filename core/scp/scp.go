@@ -91,7 +91,7 @@ func toAnnotatedCallsign(match scp.Match) (model.AnnotatedCallsign, error) {
 		Callsign:   cs,
 		Assembly:   toMatchingAssembly(match),
 		Comparable: match,
-		Compare: func(a interface{}, b interface{}) bool {
+		Compare: func(a any, b any) bool {
 			aMatch, aOk := a.(scp.Match)
 			bMatch, bOk := b.(scp.Match)
 			if !aOk || !bOk {

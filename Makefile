@@ -210,6 +210,7 @@ flatpak: prepare_flatpak
 		{ echo "flatpak-builder is missing: sudo apt install flatpak-builder"; exit 1; }
 	flatpak-builder --user --force-clean --install-deps-from=flathub \
 		--repo=${FLATPAK_BUILD_DIR}/repo ${FLATPAK_BUILD_DIR}/build ${FLATPAK_MANIFEST}
+	rm -rf vendor
 	flatpak build-bundle ${FLATPAK_BUILD_DIR}/repo \
 		${BINARY_NAME}-${VERSION_NUMBER}-${ARCH}.flatpak ${FLATPAK_ID}
 

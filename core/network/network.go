@@ -5,17 +5,15 @@ import (
 	"net"
 	"strconv"
 	"strings"
-
-	"github.com/ftl/tci/client"
 )
 
-func ParseTCPAddr(arg string) (*net.TCPAddr, error) {
+func ParseTCPAddr(arg string, defaultPort int) (*net.TCPAddr, error) {
 	host, port := splitHostPort(arg)
 	if host == "" {
 		host = "localhost"
 	}
 	if port == "" {
-		port = strconv.Itoa(client.DefaultPort)
+		port = strconv.Itoa(defaultPort)
 	}
 
 	return net.ResolveTCPAddr("tcp", fmt.Sprintf("%s:%s", host, port))

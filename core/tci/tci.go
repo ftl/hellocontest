@@ -18,7 +18,7 @@ import (
 const retryInterval = 10 * time.Second
 
 func NewClient(address string, trx int, trx2 int, bandplan bandplan.Bandplan, asyncRunner model.AsyncRunner) (*Client, error) {
-	host, err := network.ParseTCPAddr(address)
+	host, err := network.ParseTCPAddr(address, client.DefaultPort)
 	if err != nil {
 		return nil, err
 	}

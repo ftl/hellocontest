@@ -18,7 +18,10 @@ import (
 	"github.com/ftl/hellocontest/core/network"
 )
 
-const traceClusterix = false
+const (
+	traceClusterix = false
+	defaultPort    = 7300
+)
 
 type Bandmap interface {
 	Add(model.Spot)
@@ -256,7 +259,7 @@ func (c *cluster) Enable() error {
 		return nil
 	}
 
-	hostAddress, err := network.ParseTCPAddr(c.source.HostAddress)
+	hostAddress, err := network.ParseTCPAddr(c.source.HostAddress, defaultPort)
 	if err != nil {
 		return err
 	}

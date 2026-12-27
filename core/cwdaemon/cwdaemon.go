@@ -6,6 +6,8 @@ import (
 	"github.com/ftl/hellocontest/core/network"
 )
 
+const defaultPort = 6789
+
 type Client struct {
 	client    *cwclient.Client
 	listeners []any
@@ -15,7 +17,7 @@ type Client struct {
 }
 
 func NewClient(address string) (*Client, error) {
-	host, err := network.ParseTCPAddr(address)
+	host, err := network.ParseTCPAddr(address, defaultPort)
 	if err != nil {
 		return nil, err
 	}

@@ -16,6 +16,7 @@ type KeyerType string
 
 const (
 	KeyerTypeCWDaemon KeyerType = "cwdaemon"
+	KeyerTypeWinKeyer KeyerType = "winkeyer"
 )
 
 type KeyerSettings struct {

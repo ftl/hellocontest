@@ -12,6 +12,7 @@ require (
 	github.com/ftl/hl-go v1.0.7
 	github.com/ftl/sdrainer v0.2.0
 	github.com/ftl/tci v0.3.2
+	github.com/ftl/wk-go v0.1.0
 	github.com/mappu/miqt v0.15.0
 	github.com/pkg/errors v0.9.1
 	github.com/stretchr/testify v1.11.1
@@ -24,7 +25,6 @@ require (
 	github.com/chmorgan/go-serial2 v0.0.0-20190806182038-472d60f85d9b // indirect
 	github.com/davecgh/go-spew v1.1.1 // indirect
 	github.com/ftl/localcopy v0.0.0-20190616142648-8915fb81f0d9 // indirect
-	github.com/ftl/wk-go v0.1.0 // indirect
 	github.com/gorilla/websocket v1.5.3 // indirect
 	github.com/kr/pretty v0.3.1 // indirect
 	github.com/mjibson/go-dsp v0.0.0-20180508042940-11479a337f12 // indirect

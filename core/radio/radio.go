@@ -12,6 +12,7 @@ import (
 	"github.com/ftl/hellocontest/core/hamlib"
 	"github.com/ftl/hellocontest/core/model"
 	"github.com/ftl/hellocontest/core/tci"
+	"github.com/ftl/hellocontest/core/winkeyer"
 )
 
 const (
@@ -37,6 +38,7 @@ type Controller struct {
 	bandplan    bandplan.Bandplan
 	listeners   []any
 	asyncRunner model.AsyncRunner
+	newKeyer    func(config model.Keyer) (keyer, error)
 
 	view          View
 	ignoreUpdates bool
@@ -52,7 +54,7 @@ type Controller struct {
 }
 
 type radio interface {
-	keyer
+	cwSender
 	Disconnect()
 	Active() bool
 	SingleVFO() bool
@@ -66,13 +68,24 @@ type radio interface {
 	Notify(any)
 }
 
-type keyer interface {
+type cwSender interface {
 	IsConnected() bool
 	Speed(int)
 	Send(text string)
 	Abort()
 	Notify(any)
 }
+
+type keyer interface {
+	cwSender
+	Close()
+}
+
+type radioKeyer struct {
+	radio
+}
+
+func (radioKeyer) Close() {}
 
 func NewController(radios []model.Radio, keyers []model.Keyer, bandplan bandplan.Bandplan, asyncRunner model.AsyncRunner) *Controller {
 	result := &Controller{
@@ -81,6 +94,7 @@ func NewController(radios []model.Radio, keyers []model.Keyer, bandplan bandplan
 		bandplan:    bandplan,
 		asyncRunner: asyncRunner,
 	}
+	result.newKeyer = result.createKeyer
 	return result
 }
 
@@ -135,11 +149,7 @@ func (c *Controller) Stop() {
 		c.activeRadioName = ""
 		c.emitRadioChanged("", true)
 	}
-	if c.activeKeyer != nil {
-		c.activeKeyer.Abort()
-		c.activeKeyer = nil
-		c.activeKeyerName = ""
-	}
+	c.closeKeyer()
 }
 
 func (c *Controller) Notify(listener any) {
@@ -199,18 +209,17 @@ func (c *Controller) SelectRadio(name string) error {
 		return fmt.Errorf("cannot find radio %q", name)
 	}
 
+	radioAsKeyer := normalizeName(config.Keyer) == model.RadioKeyer
+	if c.radioAsKeyer || radioAsKeyer {
+		c.closeKeyer()
+	}
 	if c.activeRadio != nil {
 		c.activeRadio.Disconnect()
 		c.activeRadio = nil
 		c.activeRadioName = ""
 	}
-	if c.activeKeyer != nil {
-		c.activeKeyer.Abort()
-		c.activeKeyer = nil
-		c.activeKeyerName = ""
-	}
 
-	c.radioAsKeyer = normalizeName(config.Keyer) == model.RadioKeyer
+	c.radioAsKeyer = radioAsKeyer
 	var radio radio
 	var err error
 	switch config.Type {
@@ -239,10 +248,13 @@ func (c *Controller) SelectRadio(name string) error {
 	c.onRadioConnectionChanged(c.activeRadio.IsConnected())
 
 	if c.radioAsKeyer {
-		c.activeKeyer = c.activeRadio
-		c.activeKeyerName = model.RadioKeyer
+		c.useRadioAsKeyer()
 		c.emitKeyerSelected(model.RadioKeyer)
 		c.onKeyerConnectionChanged(c.activeKeyer.IsConnected())
+		return nil
+	}
+	if normalizeName(config.Keyer) == "" {
+		c.closeKeyer()
 		return nil
 	}
 	return c.SelectKeyer(config.Keyer)
@@ -441,39 +453,65 @@ func (c *Controller) SelectKeyer(name string) error {
 		return fmt.Errorf("cannot find keyer %q", name)
 	}
 
-	if c.activeKeyer != nil {
-		c.activeKeyer.Abort()
-		c.activeKeyer = nil
-		c.activeKeyerName = ""
-	}
+	c.closeKeyer()
 
 	c.radioAsKeyer = radioAsKeyer
 	if c.radioAsKeyer {
-		c.activeKeyer = c.activeRadio
-		c.activeKeyerName = model.RadioKeyer
+		c.useRadioAsKeyer()
 		c.emitKeyerSelected(name)
 		return nil
 	}
 
-	switch config.Type {
-	case model.KeyerTypeCWDaemon:
-		client, err := cwdaemon.NewClient(config.Address)
-		if err != nil {
-			c.emitKeyerSelected("")
-			return err
-		}
-		c.activeKeyer = client
-		c.activeKeyerName = name
-	default:
+	keyer, err := c.newKeyer(config)
+	if err != nil {
 		c.emitKeyerSelected("")
-		return fmt.Errorf("unknown keyer %q", name)
+		return err
 	}
+	c.activeKeyer = keyer
+	c.activeKeyerName = name
 
 	c.activeKeyer.Notify(model.ConnectionChangedFunc(c.onKeyerConnectionChanged))
 	c.emitKeyerSelected(name)
 	c.emitKeyerStatusChanged(c.activeKeyer.IsConnected())
 
 	return nil
+}
+
+func (c *Controller) createKeyer(config model.Keyer) (keyer, error) {
+	switch config.Type {
+	case model.KeyerTypeCWDaemon:
+		client, err := cwdaemon.NewClient(config.Address)
+		if err != nil {
+			return nil, err
+		}
+		return client, nil
+	case model.KeyerTypeWinKeyer:
+		client, err := winkeyer.NewClient(config.Address, c.asyncRunner)
+		if err != nil {
+			return nil, err
+		}
+		return client, nil
+	default:
+		return nil, fmt.Errorf("unknown keyer %q", config.Name)
+	}
+}
+
+func (c *Controller) useRadioAsKeyer() {
+	if c.activeRadio != nil {
+		c.activeKeyer = radioKeyer{c.activeRadio}
+	}
+	c.activeKeyerName = model.RadioKeyer
+}
+
+func (c *Controller) closeKeyer() {
+	if c.activeKeyer != nil {
+		c.activeKeyer.Abort()
+		if !c.radioAsKeyer {
+			c.activeKeyer.Close()
+		}
+	}
+	c.activeKeyer = nil
+	c.activeKeyerName = ""
 }
 
 func (c *Controller) keyerConfig(name string) (model.Keyer, bool) {

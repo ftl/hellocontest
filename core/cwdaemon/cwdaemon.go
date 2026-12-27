@@ -75,6 +75,10 @@ func (c *Client) connect() error {
 	return nil
 }
 
+func (c *Client) Close() {
+	c.client.Disconnect()
+}
+
 func (c *Client) IsConnected() bool {
 	return c.client.IsConnected()
 }

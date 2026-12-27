@@ -18,7 +18,7 @@ Here are some highlights:
 * Use a dx cluster or a local CW skimmer and show the spotted stations in a [spot list](https://github.com/ftl/hellocontest/wiki/Spots).
 * Define different [CW macros](https://github.com/ftl/hellocontest/wiki/Main-Window#cw-macros) for the running and the search&pounce working mode.
 * Connect to your transceiver through the [Hamlib network protocol](https://github.com/Hamlib/Hamlib) to keep the band and mode information in sync.
-* Use the [Hamlib daemon](https://github.com/Hamlib/Hamlib) or the [cwdaemon](https://github.com/acerion/cwdaemon) to transmit CW macros.
+* Use the [Hamlib daemon](https://github.com/Hamlib/Hamlib), the [cwdaemon](https://github.com/acerion/cwdaemon), or a [K1EL WinKeyer](https://www.k1elsystems.com) to transmit CW macros.
 * Show the currently worked station on [F5UII's HamDXMap](https://dxmap.f5uii.net/).
 
 You can find the detailed documentation of all features in the [wiki](https://github.com/ftl/hellocontest/wiki).

@@ -983,6 +983,10 @@ func (c *Controller) ActivateBestMatchOnFrequency() {
 	c.Entry.NextESMStep()
 }
 
+func (c *Controller) NextESMStep() {
+	c.Entry.NextESMStep()
+}
+
 func (c *Controller) FocusVFO1() {
 	c.Entry.FocusVFO1()
 }

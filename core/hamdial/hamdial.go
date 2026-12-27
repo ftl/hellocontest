@@ -24,11 +24,11 @@ const (
 )
 
 type DialActions interface {
-	GotoNextSpotUp()               // 1
-	ActivateBestMatchOnFrequency() // 2
-	GotoNextSpotDown()             // 3
-	MarkInBandmap()                // 4
-	FocusVFO1()                    // 5
+	GotoNextSpotUp()   // 1
+	NextESMStep()      // 2
+	GotoNextSpotDown() // 3
+	MarkInBandmap()    // 4
+	FocusVFO1()        // 5
 	// 6
 	FocusVFO2() // 7
 
@@ -161,7 +161,7 @@ func (c *Controller) ButtonPressed(button hamdial.Button) {
 		c.button1Pressed = true
 		c.button1PressedSince = time.Now()
 	case hamdial.Button2:
-		c.runAction(c.actions.ActivateBestMatchOnFrequency)
+		c.runAction(c.actions.NextESMStep)
 	case hamdial.Button3:
 		c.runAction(c.actions.GotoNextSpotUp)
 	case hamdial.Button4:

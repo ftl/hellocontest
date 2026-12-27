@@ -128,3 +128,21 @@ func TestDialTurnedSchedulesAgainAfterTheShiftWasApplied(t *testing.T) {
 
 	assert.Len(t, actions.shifts, 2)
 }
+
+type esmRecorder struct {
+	DialActions
+	esmSteps int
+}
+
+func (a *esmRecorder) NextESMStep() {
+	a.esmSteps++
+}
+
+func TestButton2TriggersTheNextESMStep(t *testing.T) {
+	actions := new(esmRecorder)
+	controller := New(actions, func(f func()) { f() })
+
+	controller.ButtonPressed(hamdial.Button2)
+
+	assert.Equal(t, 1, actions.esmSteps)
+}

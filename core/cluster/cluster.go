@@ -495,11 +495,13 @@ func toCoreBand(bandName bandplan.BandName) model.Band {
 }
 
 func newClusterixCluster(parent *Clusters, source model.SpotSource, bandmap Bandmap, bandplan bandplan.Bandplan, clock model.Clock) *cluster {
-	return newCluster(parent, source, bandmap, bandplan, clock, openClusterix)
+	return newCluster(parent, source, bandmap, bandplan, clock, openClusterix(parent.callsignParser))
 }
 
-func openClusterix(host *net.TCPAddr, username string, password string, trace bool) (clusterClient, error) {
-	return clusterix.Open(host, username, password, trace)
+func openClusterix(callsignParser model.CallsignParser) openClusterFunc {
+	return func(host *net.TCPAddr, username string, password string, trace bool) (clusterClient, error) {
+		return clusterix.Open(host, username, password, trace, clusterix.WithCallsignParser(callsignParser))
+	}
 }
 
 func newDemoCluster(parent *Clusters, source model.SpotSource, bandmap Bandmap, bandplan bandplan.Bandplan, clock model.Clock) *cluster {

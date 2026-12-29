@@ -1,6 +1,7 @@
 package logbook
 
 import (
+	"errors"
 	"fmt"
 	"testing"
 	"time"
@@ -9,12 +10,34 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/ftl/conval"
+	"github.com/ftl/hamradio/callsign"
+	"github.com/ftl/hamradio/scp"
 	"github.com/ftl/hellocontest/core/clock"
 	"github.com/ftl/hellocontest/core/model"
 )
 
+var testParser = model.CallsignParserFunc(callsign.Parse)
+
+func TestToAnnotatedCallsign_UsesTheCallsignParser(t *testing.T) {
+	database := scp.NewDatabase()
+	database.Add("DL1ABC")
+	matches, err := database.Find("DL1ABC")
+	require.NoError(t, err)
+	require.NotEmpty(t, matches)
+
+	actual, err := toAnnotatedCallsign(matches[0], testParser)
+	require.NoError(t, err)
+	assert.Equal(t, "DL1ABC", actual.Callsign.String())
+
+	failingParser := model.CallsignParserFunc(func(string) (model.Callsign, error) {
+		return model.Callsign{}, errors.New("failing parser")
+	})
+	_, err = toAnnotatedCallsign(matches[0], failingParser)
+	assert.Error(t, err)
+}
+
 func TestLogbook_AddQSO(t *testing.T) {
-	logbook := NewLogbook(clock.Zero(), new(testSettings), testEntity)
+	logbook := NewLogbook(clock.Zero(), new(testSettings), testEntity, testParser)
 	qso1 := model.QSO{MyNumber: 1}
 	qso2 := model.QSO{MyNumber: 2}
 	qso3 := model.QSO{MyNumber: 3}
@@ -32,7 +55,7 @@ func TestLogbook_AddQSO(t *testing.T) {
 }
 
 func TestLogbook_addQSOLocked_cannotAddAgain(t *testing.T) {
-	logbook := NewLogbook(clock.Zero(), new(testSettings), testEntity)
+	logbook := NewLogbook(clock.Zero(), new(testSettings), testEntity, testParser)
 	qso := model.QSO{MyNumber: 1}
 
 	_, _, _, _, err := logbook.addQSOLocked(qso)
@@ -45,7 +68,7 @@ func TestLogbook_addQSOLocked_cannotAddAgain(t *testing.T) {
 func TestLogbook_AddQSO_addsLogTimestamp(t *testing.T) {
 	now := time.Now()
 	c := clock.Static(now)
-	logbook := NewLogbook(c, new(testSettings), testEntity)
+	logbook := NewLogbook(c, new(testSettings), testEntity, testParser)
 	qso := model.QSO{MyNumber: 1}
 
 	logbook.AddQSO(qso)
@@ -55,7 +78,7 @@ func TestLogbook_AddQSO_addsLogTimestamp(t *testing.T) {
 }
 
 func TestLogbook_AddQSO_emitsQSOAdded(t *testing.T) {
-	logbook := NewLogbook(clock.Zero(), new(testSettings), testEntity)
+	logbook := NewLogbook(clock.Zero(), new(testSettings), testEntity, testParser)
 	qso := model.QSO{MyNumber: 1}
 	addedQSO := model.QSO{}
 	notificationReceived := false
@@ -73,7 +96,7 @@ func TestLogbook_AddQSO_emitsQSOAdded(t *testing.T) {
 
 func TestLogbook_AddQSO_updatesTheScore(t *testing.T) {
 	logbook := withTestConvalCounter(
-		NewLogbook(clock.Zero(), new(testSettings), testEntity),
+		NewLogbook(clock.Zero(), new(testSettings), testEntity, testParser),
 		&testConvalCounter{
 			scores: map[string]conval.QSOScore{
 				"DL1ABC": {Points: 1, Multis: 2, Duplicate: false},
@@ -90,7 +113,7 @@ func TestLogbook_AddQSO_updatesTheScore(t *testing.T) {
 
 func TestLogbook_AddQSO_emitsScoreChanged(t *testing.T) {
 	logbook := withTestConvalCounter(
-		NewLogbook(clock.Zero(), new(testSettings), testEntity),
+		NewLogbook(clock.Zero(), new(testSettings), testEntity, testParser),
 		&testConvalCounter{
 			scores: map[string]conval.QSOScore{
 				"DL1ABC": {Points: 1, Multis: 2, Duplicate: false},
@@ -110,7 +133,7 @@ func TestLogbook_AddQSO_emitsScoreChanged(t *testing.T) {
 }
 
 func TestLogbook_UpdateQSO(t *testing.T) {
-	logbook := NewLogbook(clock.Zero(), new(testSettings), testEntity)
+	logbook := NewLogbook(clock.Zero(), new(testSettings), testEntity, testParser)
 	qsoOld := model.QSO{MyNumber: 1, TheirNumber: 1}
 	qsoNew := model.QSO{MyNumber: 1, TheirNumber: 2}
 
@@ -121,7 +144,7 @@ func TestLogbook_UpdateQSO(t *testing.T) {
 }
 
 func TestLogbook_updateQSOLocked_cannotUpdateNewQSO(t *testing.T) {
-	logbook := NewLogbook(clock.Zero(), new(testSettings), testEntity)
+	logbook := NewLogbook(clock.Zero(), new(testSettings), testEntity, testParser)
 	qso := model.QSO{MyNumber: 1}
 
 	_, _, _, err := logbook.updateQSOLocked(qso)
@@ -129,7 +152,7 @@ func TestLogbook_updateQSOLocked_cannotUpdateNewQSO(t *testing.T) {
 }
 
 func TestLogbook_UpdateQSO_updatesLogTimestamp(t *testing.T) {
-	logbook := NewLogbook(clock.New(), new(testSettings), testEntity)
+	logbook := NewLogbook(clock.New(), new(testSettings), testEntity, testParser)
 
 	logbook.AddQSO(model.QSO{MyNumber: 1, TheirNumber: 1})
 	qsoOld := logbook.AllQSOs()[0]
@@ -143,7 +166,7 @@ func TestLogbook_UpdateQSO_updatesLogTimestamp(t *testing.T) {
 }
 
 func TestLogbook_UpdateQSO_emitsLogbookCleared(t *testing.T) {
-	logbook := NewLogbook(clock.Zero(), new(testSettings), testEntity)
+	logbook := NewLogbook(clock.Zero(), new(testSettings), testEntity, testParser)
 	qso := model.QSO{MyNumber: 1}
 	notificationReceived := false
 	listener := LogbookClearedFunc(func() {
@@ -158,7 +181,7 @@ func TestLogbook_UpdateQSO_emitsLogbookCleared(t *testing.T) {
 }
 
 func TestLogbook_UpdateQSO_emitsQSOAddedForAllQSOs(t *testing.T) {
-	logbook := NewLogbook(clock.Zero(), new(testSettings), testEntity)
+	logbook := NewLogbook(clock.Zero(), new(testSettings), testEntity, testParser)
 	qso1 := model.QSO{MyNumber: 1}
 	qso2 := model.QSO{MyNumber: 2}
 	qso3 := model.QSO{MyNumber: 3}
@@ -178,7 +201,7 @@ func TestLogbook_UpdateQSO_emitsQSOAddedForAllQSOs(t *testing.T) {
 
 func TestLogbook_UpdateQSO_updatesTheScore(t *testing.T) {
 	logbook := withTestConvalCounter(
-		NewLogbook(clock.Zero(), new(testSettings), testEntity),
+		NewLogbook(clock.Zero(), new(testSettings), testEntity, testParser),
 		&testConvalCounter{
 			scores: map[string]conval.QSOScore{
 				"DL1ABC": {Points: 1, Multis: 2, Duplicate: false},
@@ -196,7 +219,7 @@ func TestLogbook_UpdateQSO_updatesTheScore(t *testing.T) {
 
 func TestLogbook_UpdateQSO_emitsScoreChanged(t *testing.T) {
 	logbook := withTestConvalCounter(
-		NewLogbook(clock.Zero(), new(testSettings), testEntity),
+		NewLogbook(clock.Zero(), new(testSettings), testEntity, testParser),
 		&testConvalCounter{
 			scores: map[string]conval.QSOScore{
 				"DL1ABC": {Points: 1, Multis: 2, Duplicate: false},
@@ -217,7 +240,7 @@ func TestLogbook_UpdateQSO_emitsScoreChanged(t *testing.T) {
 }
 
 func TestLogbook_Load_QSOsOutOfOrder(t *testing.T) {
-	logbook := NewLogbook(clock.Zero(), new(testSettings), testEntity)
+	logbook := NewLogbook(clock.Zero(), new(testSettings), testEntity, testParser)
 	qso1 := model.QSO{MyNumber: 1}
 	qso2 := model.QSO{MyNumber: 2}
 	qso3 := model.QSO{MyNumber: 3}
@@ -229,7 +252,7 @@ func TestLogbook_Load_QSOsOutOfOrder(t *testing.T) {
 }
 
 func TestLogbook_Load_UpdatedQSOs(t *testing.T) {
-	logbook := NewLogbook(clock.Zero(), new(testSettings), testEntity)
+	logbook := NewLogbook(clock.Zero(), new(testSettings), testEntity, testParser)
 	qsoOld := model.QSO{MyNumber: 1, TheirNumber: 1}
 	qsoNew := model.QSO{MyNumber: 1, TheirNumber: 2}
 
@@ -240,7 +263,7 @@ func TestLogbook_Load_UpdatedQSOs(t *testing.T) {
 }
 
 func TestLogbook_Load_emitsLogbookCleared(t *testing.T) {
-	logbook := NewLogbook(clock.Zero(), new(testSettings), testEntity)
+	logbook := NewLogbook(clock.Zero(), new(testSettings), testEntity, testParser)
 	qso := model.QSO{MyNumber: 1}
 	notificationReceived := false
 	listener := LogbookClearedFunc(func() {
@@ -254,7 +277,7 @@ func TestLogbook_Load_emitsLogbookCleared(t *testing.T) {
 }
 
 func TestLogbook_Load_emitsQSOAddedForAllQSOs(t *testing.T) {
-	logbook := NewLogbook(clock.Zero(), new(testSettings), testEntity)
+	logbook := NewLogbook(clock.Zero(), new(testSettings), testEntity, testParser)
 	qso1 := model.QSO{MyNumber: 1}
 	qso2 := model.QSO{MyNumber: 2}
 	qso3 := model.QSO{MyNumber: 3}
@@ -282,7 +305,7 @@ func TestLogbook_Load_updatesTheScore(t *testing.T) {
 	qtc5 := model.QTC{Kind: model.ReceivedQTC, QTCNumber: 2, TheirCallsign: dl2abc, Header: receivedHeader, Timestamp: now.Add(-1 * time.Minute), Band: model.Band80m, Mode: model.ModeCW, Frequency: 3500000}
 	qtc6 := model.QTC{Kind: model.ReceivedQTC, QTCNumber: 3, TheirCallsign: dl2abc, Header: receivedHeader, Timestamp: now, Band: model.Band80m, Mode: model.ModeCW, Frequency: 3500000}
 	logbook := withTestConvalCounter(
-		NewLogbook(clock.Zero(), new(testSettings), testEntity),
+		NewLogbook(clock.Zero(), new(testSettings), testEntity, testParser),
 		&testConvalCounter{
 			scores: map[string]conval.QSOScore{
 				"DL1ABC": {Points: 1, Multis: 2, Duplicate: false},
@@ -305,7 +328,7 @@ func TestLogbook_Load_updatesTheScore(t *testing.T) {
 
 func TestLogbook_Load_emitsScoreChanged(t *testing.T) {
 	logbook := withTestConvalCounter(
-		NewLogbook(clock.Zero(), new(testSettings), testEntity),
+		NewLogbook(clock.Zero(), new(testSettings), testEntity, testParser),
 		&testConvalCounter{
 			scores: map[string]conval.QSOScore{
 				"DL1ABC": {Points: 1, Multis: 2, Duplicate: false},
@@ -336,7 +359,7 @@ func TestLogbook_Load_loadsQTCs(t *testing.T) {
 		{Kind: model.SentQTC, QSONumber: 2, QTCNumber: 2, TheirCallsign: dl1abc, Header: header, Timestamp: now.Add(-1 * time.Minute), Band: model.Band80m, Mode: model.ModeCW, Frequency: 3500000},
 		{Kind: model.SentQTC, QSONumber: 3, QTCNumber: 3, TheirCallsign: dl1abc, Header: header, Timestamp: now, Band: model.Band80m, Mode: model.ModeCW, Frequency: 3500000},
 	}
-	logbook := NewLogbook(clock.Zero(), new(testSettings), testEntity)
+	logbook := NewLogbook(clock.Zero(), new(testSettings), testEntity, testParser)
 
 	logbook.Load(new(nullWriter), nil, qtcs)
 
@@ -351,7 +374,7 @@ func TestLogbook_Load_emitsQTCAddedForAllQTCs(t *testing.T) {
 	qtc2 := model.QTC{Kind: model.SentQTC, QSONumber: 2, QTCNumber: 2, TheirCallsign: dl1abc, Header: header, Timestamp: now.Add(-1 * time.Minute), Band: model.Band80m, Mode: model.ModeCW, Frequency: 3500000}
 	qtc3 := model.QTC{Kind: model.SentQTC, QSONumber: 3, QTCNumber: 3, TheirCallsign: dl1abc, Header: header, Timestamp: now, Band: model.Band80m, Mode: model.ModeCW, Frequency: 3500000}
 	loadedQTCs := []model.QTC{}
-	logbook := NewLogbook(clock.Zero(), new(testSettings), testEntity)
+	logbook := NewLogbook(clock.Zero(), new(testSettings), testEntity, testParser)
 	logbook.Notify(QTCAddedListenerFunc(func(qtc model.QTC) {
 		loadedQTCs = append(loadedQTCs, qtc)
 	}))
@@ -458,7 +481,7 @@ func TestLogbook_FindDuplicateQSOs_bandRules(t *testing.T) {
 		t.Run(test.name, func(t *testing.T) {
 			dl1abc := model.MustParseCallsign("DL1ABC")
 			qso := model.QSO{MyNumber: 1, Callsign: dl1abc, Band: model.Band80m, Mode: model.ModeCW}
-			logbook := NewLogbook(clock.Zero(), new(testSettings), testEntity)
+			logbook := NewLogbook(clock.Zero(), new(testSettings), testEntity, testParser)
 			logbook.bandRule = test.bandRule
 			logbook.AddQSO(qso)
 
@@ -570,7 +593,7 @@ func TestLogbook_FindWorkedQSOs_bandRules(t *testing.T) {
 		t.Run(test.name, func(t *testing.T) {
 			dl1abc := model.MustParseCallsign("DL1ABC")
 			qso := model.QSO{MyNumber: 1, Callsign: dl1abc, Band: model.Band80m, Mode: model.ModeCW}
-			logbook := NewLogbook(clock.Zero(), new(testSettings), testEntity)
+			logbook := NewLogbook(clock.Zero(), new(testSettings), testEntity, testParser)
 			logbook.bandRule = test.bandRule
 			logbook.AddQSO(qso)
 
@@ -586,7 +609,7 @@ func TestLogbook_Find(t *testing.T) {
 	dl1abc := model.MustParseCallsign("DL1ABC")
 	dl2abc := model.MustParseCallsign("DL2ABC")
 	n1mm := model.MustParseCallsign("N1MM")
-	logbook := NewLogbook(clock.Zero(), new(testSettings), testEntity)
+	logbook := NewLogbook(clock.Zero(), new(testSettings), testEntity, testParser)
 	logbook.bandRule = conval.Once
 	logbook.AddQSO(model.QSO{Callsign: dl1abc, MyNumber: 1})
 	logbook.AddQSO(model.QSO{Callsign: dl2abc, MyNumber: 3})
@@ -623,7 +646,7 @@ func TestLogbook_AddQTCSeries(t *testing.T) {
 			{Kind: model.SentQTC, QSONumber: 3, QTCNumber: 3, TheirCallsign: dl1abc, Header: header, Timestamp: now, Band: model.Band80m, Mode: model.ModeCW, Frequency: 3500000},
 		},
 	}
-	logbook := NewLogbook(clock.Zero(), new(testSettings), testEntity)
+	logbook := NewLogbook(clock.Zero(), new(testSettings), testEntity, testParser)
 
 	logbook.AddQTCSeries(series)
 
@@ -643,7 +666,7 @@ func TestLogbook_AddQTCSeries_emitsQTCAddedForAllQTCs(t *testing.T) {
 		QTCs:          []model.QTC{qtc1, qtc2, qtc3},
 	}
 	addedQTCs := []model.QTC{}
-	logbook := NewLogbook(clock.Zero(), new(testSettings), testEntity)
+	logbook := NewLogbook(clock.Zero(), new(testSettings), testEntity, testParser)
 	logbook.Notify(QTCAddedListenerFunc(func(qtc model.QTC) {
 		addedQTCs = append(addedQTCs, qtc)
 	}))
@@ -675,7 +698,7 @@ func TestLogbook_AddQTCSeries_updatesTheScore(t *testing.T) {
 		Header:        receivedHeader,
 		QTCs:          []model.QTC{qtc4, qtc5, qtc6},
 	}
-	logbook := withTestConvalCounter(NewLogbook(clock.Zero(), new(testSettings), testEntity), &testConvalCounter{})
+	logbook := withTestConvalCounter(NewLogbook(clock.Zero(), new(testSettings), testEntity, testParser), &testConvalCounter{})
 	logbook.AddQTCSeries(sentSeries)
 	logbook.AddQTCSeries(receivedSeries)
 
@@ -706,7 +729,7 @@ func TestLogbook_AddQTCSeries_emitsScoreChanged(t *testing.T) {
 	}
 	updatedScoreCount := 0
 	updatedScore := model.Score{}
-	logbook := withTestConvalCounter(NewLogbook(clock.Zero(), new(testSettings), testEntity), &testConvalCounter{})
+	logbook := withTestConvalCounter(NewLogbook(clock.Zero(), new(testSettings), testEntity, testParser), &testConvalCounter{})
 	logbook.Notify(ScoreChangedFunc(func(score model.Score) {
 		updatedScoreCount++
 		updatedScore = score
@@ -720,7 +743,7 @@ func TestLogbook_AddQTCSeries_emitsScoreChanged(t *testing.T) {
 
 func TestLogbook_AvailableFor(t *testing.T) {
 	dl1abc := model.MustParseCallsign("DL1ABC")
-	logbook := NewLogbook(clock.Zero(), new(testSettings), testEntity)
+	logbook := NewLogbook(clock.Zero(), new(testSettings), testEntity, testParser)
 	logbook.qtcsEnabled = true
 
 	available := logbook.AvailableFor(dl1abc)
@@ -744,7 +767,7 @@ func TestLogbook_AvailableFor(t *testing.T) {
 
 func TestLogbook_PrepareFor(t *testing.T) {
 	dl1abc := model.MustParseCallsign("DL1ABC")
-	logbook := NewLogbook(clock.Zero(), new(testSettings), testEntity)
+	logbook := NewLogbook(clock.Zero(), new(testSettings), testEntity, testParser)
 	logbook.qtcsEnabled = true
 
 	qtcs := logbook.PrepareFor(dl1abc, model.MaxQTCsPerCall)
@@ -772,7 +795,7 @@ func TestLogbook_PrepareFor(t *testing.T) {
 func TestLogbook_MarksDuplicates(t *testing.T) {
 	dl1abc := model.MustParseCallsign("DL1ABC")
 	dl2abc := model.MustParseCallsign("DL2ABC")
-	logbook := NewLogbook(clock.Zero(), new(testSettings), testEntity)
+	logbook := NewLogbook(clock.Zero(), new(testSettings), testEntity, testParser)
 	logbook.scoreCounter.counter = &testConvalCounter{}
 	logbook.scoreCounter.counterFactory = func() convalCounter {
 		return &testConvalCounter{}

@@ -39,12 +39,18 @@ type Callsign = callsign.Callsign
 
 var NoCallsign = callsign.NoCallsign
 
-func MustParseCallsign(s string) Callsign {
-	return callsign.MustParse(s)
+type CallsignParser interface {
+	Parse(s string) (Callsign, error)
 }
 
-func ParseCallsign(s string) (Callsign, error) {
-	return callsign.Parse(s)
+type CallsignParserFunc func(s string) (Callsign, error)
+
+func (f CallsignParserFunc) Parse(s string) (Callsign, error) {
+	return f(s)
+}
+
+func MustParseCallsign(s string) Callsign {
+	return callsign.MustParse(s)
 }
 
 // Frequency in Hz.

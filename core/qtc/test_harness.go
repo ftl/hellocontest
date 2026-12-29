@@ -3,6 +3,8 @@ package qtc
 import (
 	"fmt"
 
+	"github.com/ftl/hamradio/callsign"
+
 	"github.com/ftl/hellocontest/core/clock"
 	"github.com/ftl/hellocontest/core/model"
 )
@@ -233,7 +235,7 @@ func (b *controllerBuilder) Build() *Controller {
 	if logbook == nil {
 		logbook = new(fakeLogbook)
 	}
-	result := NewController(b.clock, b.infoDialogs, logbook, b.qtcList, b.entryController, b.keyer)
+	result := NewController(b.clock, b.infoDialogs, logbook, b.qtcList, b.entryController, b.keyer, model.CallsignParserFunc(callsign.Parse))
 	return result
 }
 

@@ -102,7 +102,7 @@ func (c *Controller) currentESMState() ESMState {
 		if c.input[c.focusedVFO].callsign == "" {
 			return ESMCallsignEmpty
 		}
-		_, err := model.ParseCallsign(c.input[c.focusedVFO].callsign)
+		_, err := c.callsignParser.Parse(c.input[c.focusedVFO].callsign)
 		if err != nil {
 			return ESMCallsignInvalid
 		}

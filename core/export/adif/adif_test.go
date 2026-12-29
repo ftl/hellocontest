@@ -33,7 +33,7 @@ func TestData(t *testing.T) {
 }
 
 func TestRecord(t *testing.T) {
-	theirCall, _ := model.ParseCallsign("S50A")
+	theirCall := model.MustParseCallsign("S50A")
 	testCases := []struct {
 		desc     string
 		qso      model.QSO
@@ -129,7 +129,7 @@ func TestRecord(t *testing.T) {
 
 func TestExport(t *testing.T) {
 	buffer := bytes.NewBuffer([]byte{})
-	theirCall, _ := model.ParseCallsign("S50A")
+	theirCall := model.MustParseCallsign("S50A")
 	qso := model.QSO{
 		Callsign:      theirCall,
 		Time:          time.Date(2009, time.May, 30, 0, 2, 0, 0, time.UTC),

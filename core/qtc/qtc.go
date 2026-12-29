@@ -84,6 +84,7 @@ type Controller struct {
 	qtcList         QTCList
 	entryController EntryController
 	keyer           Keyer
+	callsignParser  model.CallsignParser
 
 	infoDialogs InfoDialogs
 	view        View
@@ -97,7 +98,7 @@ type Controller struct {
 	currentInput  map[model.QTCField]string
 }
 
-func NewController(clock model.Clock, infoDialogs InfoDialogs, logbook Logbook, qtcList QTCList, entryController EntryController, keyer Keyer) *Controller {
+func NewController(clock model.Clock, infoDialogs InfoDialogs, logbook Logbook, qtcList QTCList, entryController EntryController, keyer Keyer, callsignParser model.CallsignParser) *Controller {
 	return &Controller{
 		workflow:        new(nullWorkflow),
 		clock:           clock,
@@ -105,6 +106,7 @@ func NewController(clock model.Clock, infoDialogs InfoDialogs, logbook Logbook, 
 		qtcList:         qtcList,
 		entryController: entryController,
 		keyer:           keyer,
+		callsignParser:  callsignParser,
 		infoDialogs:     infoDialogs,
 		view:            new(nullView),
 		currentInput:    make(map[model.QTCField]string),
@@ -327,7 +329,7 @@ func (c *Controller) currentQTCCallsign() (model.Callsign, error) {
 	if !ok || (qtcCallsignStr == "") {
 		return model.Callsign{}, fmt.Errorf("the QTC callsign field is empty")
 	}
-	qtcCallsign, err := model.ParseCallsign(qtcCallsignStr)
+	qtcCallsign, err := c.callsignParser.Parse(qtcCallsignStr)
 	if err != nil {
 		return model.Callsign{}, err
 	}

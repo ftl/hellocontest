@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/ftl/conval"
+	"github.com/ftl/hamradio/callsign"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
@@ -58,6 +59,7 @@ func NewScenario(t *testing.T) *Scenario {
 		s.qsoList,
 		s.bandmap,
 		func(f func()) { f() },
+		model.CallsignParserFunc(callsign.Parse),
 	)
 	s.vfo = &vfoSpy{ctrl: s.controller}
 	s.controller.SetVFO(model.VFO1, s.vfo)

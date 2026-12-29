@@ -13,10 +13,10 @@ import (
 	"github.com/ftl/hellocontest/core/model"
 )
 
-func ToQSO(pbQSO *QSO) (model.QSO, error) {
+func ToQSO(pbQSO *QSO, parser model.CallsignParser) (model.QSO, error) {
 	var qso model.QSO
 	var err error
-	qso.Callsign, err = model.ParseCallsign(pbQSO.Callsign)
+	qso.Callsign, err = parser.Parse(pbQSO.Callsign)
 	if err != nil {
 		return model.QSO{}, err
 	}
@@ -69,15 +69,15 @@ func QSOToPB(qso model.QSO) *QSO {
 	}
 }
 
-func ToStation(pbStation *Station) (model.Station, error) {
+func ToStation(pbStation *Station, parser model.CallsignParser) (model.Station, error) {
 	var station model.Station
 	var err error
-	station.Callsign, err = model.ParseCallsign(pbStation.Callsign)
+	station.Callsign, err = parser.Parse(pbStation.Callsign)
 	if err != nil {
 		log.Printf("Cannot parse station callsign: %v", err)
 		station.Callsign = model.Callsign{}
 	}
-	station.Operator, err = model.ParseCallsign(pbStation.Operator)
+	station.Operator, err = parser.Parse(pbStation.Operator)
 	if err != nil {
 		log.Printf("Cannot parse station operator: %v", err)
 		station.Operator = model.Callsign{}
@@ -189,7 +189,7 @@ func KeyerSettingsToPB(settings model.KeyerSettings) *Keyer {
 	}
 }
 
-func ToQTC(pbQTC *QTC) (model.QTC, error) {
+func ToQTC(pbQTC *QTC, parser model.CallsignParser) (model.QTC, error) {
 	var qtc model.QTC
 	var err error
 
@@ -209,7 +209,7 @@ func ToQTC(pbQTC *QTC) (model.QTC, error) {
 
 	qtc.Kind = model.QTCKind(pbQTC.Kind)
 	qtc.QSONumber = model.QSONumber(pbQTC.QsoNumber)
-	qtc.TheirCallsign, err = model.ParseCallsign(pbQTC.TheirCallsign)
+	qtc.TheirCallsign, err = parser.Parse(pbQTC.TheirCallsign)
 	if err != nil {
 		return model.QTC{}, err
 	}
@@ -228,7 +228,7 @@ func ToQTC(pbQTC *QTC) (model.QTC, error) {
 		}
 	}
 
-	qtc.QTCCallsign, err = model.ParseCallsign(pbQTC.QtcCallsign)
+	qtc.QTCCallsign, err = parser.Parse(pbQTC.QtcCallsign)
 	if err != nil {
 		return model.QTC{}, err
 	}

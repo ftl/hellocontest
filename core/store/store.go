@@ -16,18 +16,20 @@ import (
 type latestFormat = v1Format
 
 // NewFileStore returns a new file based Store.
-func NewFileStore(filename string) *FileStore {
+func NewFileStore(filename string, parser model.CallsignParser) *FileStore {
 	format := formatFromFile(filename)
 	log.Printf("Using %T for %s", format, filename)
 	return &FileStore{
 		filename: filename,
 		format:   format,
+		parser:   parser,
 	}
 }
 
 type FileStore struct {
 	filename string
 	format   fileFormat
+	parser   model.CallsignParser
 }
 
 func (f *FileStore) Exists() bool {
@@ -47,7 +49,7 @@ func (f *FileStore) ReadAll() ([]model.QSO, *model.Station, *model.Contest, *mod
 	reader := bytes.NewReader(b)
 	bufferedReader := bufio.NewReader(reader)
 	pbReader := &pbReadWriter{reader: bufferedReader}
-	return f.format.ReadAll(pbReader)
+	return f.format.ReadAll(pbReader, f.parser)
 }
 
 func (f *FileStore) WriteQSO(qso model.QSO) error {

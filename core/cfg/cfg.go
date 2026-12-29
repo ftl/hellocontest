@@ -303,8 +303,8 @@ func (c *LoadedConfiguration) HamDXMapPort() int {
 	return c.data.HamDXMapPort
 }
 
-func (c *LoadedConfiguration) Station() model.Station {
-	result, err := pb.ToStation(c.data.Station)
+func (c *LoadedConfiguration) Station(parser model.CallsignParser) model.Station {
+	result, err := pb.ToStation(c.data.Station, parser)
 	if err != nil {
 		log.Printf("Cannot parse default station settings: %v", err)
 		return model.Station{}

@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/ftl/conval"
+	"github.com/ftl/hamradio/callsign"
 	"github.com/ftl/hamradio/locator"
 
 	"github.com/ftl/hellocontest/core/model"
@@ -134,7 +135,7 @@ func prepareScreenshotsFixture(fixture *contestFixture) (string, error) {
 	}
 
 	filename := filepath.Join(dir, "screenshots-"+fixture.nameSuffix+".log")
-	fileStore := store.NewFileStore(filename)
+	fileStore := store.NewFileStore(filename, model.CallsignParserFunc(callsign.Parse))
 	if err := fileStore.Clear(); err != nil {
 		return "", fmt.Errorf("cannot create the fixture log %s: %w", filename, err)
 	}

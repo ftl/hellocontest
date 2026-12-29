@@ -12,7 +12,7 @@ import (
 )
 
 func TestScoreCounter_AddQSO_ScoreQSO(t *testing.T) {
-	scoreCounter := newScoreCounter(new(testSettings), testEntity)
+	scoreCounter := newScoreCounter(new(testSettings), testEntity, testParser)
 	scoreCounter.counter = &testConvalCounter{
 		scores: map[string]conval.QSOScore{
 			"DL1ABC": {Points: 1, Multis: 2, Duplicate: false},
@@ -35,7 +35,7 @@ func TestScoreCounter_AddQSO_ScoreQSO(t *testing.T) {
 }
 
 func TestScoreCounter_AddQTC_ScoreQTC(t *testing.T) {
-	scoreCounter := newScoreCounter(new(testSettings), testEntity)
+	scoreCounter := newScoreCounter(new(testSettings), testEntity, testParser)
 	scoreCounter.counter = &testConvalCounter{}
 	dl1abc := model.MustParseCallsign("DL1ABC")
 	header := model.QTCHeader{SeriesNumber: 1, QTCCount: 2}
@@ -58,7 +58,7 @@ func TestScoreCounter_AddQTC_ScoreQTC(t *testing.T) {
 func TestScoreCounter_AddQSO_MarksDuplicates(t *testing.T) {
 	dl1abc := model.MustParseCallsign("DL1ABC")
 	dl2abc := model.MustParseCallsign("DL2ABC")
-	scoreCounter := newScoreCounter(new(testSettings), testEntity)
+	scoreCounter := newScoreCounter(new(testSettings), testEntity, testParser)
 	scoreCounter.counter = &testConvalCounter{}
 
 	qso := scoreCounter.AddQSO(model.QSO{Callsign: dl1abc, MyNumber: 1})
@@ -76,7 +76,7 @@ func TestScoreCounter_AddQSO_MarksDuplicates(t *testing.T) {
 
 func TestScoreCounter_AddQSO_MultisPerProperty(t *testing.T) {
 	// a district is worth 5 multiplier points, a zone 1, like in the Portugal Day Contest
-	scoreCounter := newScoreCounter(new(testSettings), testEntity)
+	scoreCounter := newScoreCounter(new(testSettings), testEntity, testParser)
 	scoreCounter.counter = &testConvalCounter{
 		scores: map[string]conval.QSOScore{
 			"CT1ABC": {Points: 1, Multis: 6, MultisPerProperty: map[conval.Property]int{"ct_district": 5, conval.CQZoneProperty: 1}},
@@ -95,7 +95,7 @@ func TestScoreCounter_AddQSO_MultisPerProperty(t *testing.T) {
 }
 
 func TestScoreCounter_AddQSO_DuplicateBringsNoMultis(t *testing.T) {
-	scoreCounter := newScoreCounter(new(testSettings), testEntity)
+	scoreCounter := newScoreCounter(new(testSettings), testEntity, testParser)
 	scoreCounter.counter = &testConvalCounter{
 		scores: map[string]conval.QSOScore{
 			"CT1ABC": {Points: 1, Multis: 5, MultisPerProperty: map[conval.Property]int{"ct_district": 5}},
@@ -116,7 +116,7 @@ func TestScoreCounter_MultiProperties_FollowTheStation(t *testing.T) {
 		{Property: "wag_district", MyCountry: []conval.DXCCEntity{conval.NotCountry, "dl"}},
 	}}}}
 	entities := &testEntities{entity: dxcc.Prefix{Prefix: "DL", PrimaryPrefix: "DL", Continent: "EU"}}
-	scoreCounter := newScoreCounter(new(testSettings), entities)
+	scoreCounter := newScoreCounter(new(testSettings), entities, testParser)
 
 	scoreCounter.ContestChanged(wag)
 	assert.Equal(t, []conval.Property{conval.DXCCEntityProperty}, scoreCounter.Score().MultiProperties, "a german station counts the entities")
@@ -128,7 +128,7 @@ func TestScoreCounter_MultiProperties_FollowTheStation(t *testing.T) {
 }
 
 func TestScoreCounter_MultiProperties_WithoutAContestDefinition(t *testing.T) {
-	scoreCounter := newScoreCounter(new(testSettings), testEntity)
+	scoreCounter := newScoreCounter(new(testSettings), testEntity, testParser)
 
 	scoreCounter.ContestChanged(model.Contest{})
 

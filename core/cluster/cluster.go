@@ -43,6 +43,8 @@ type Clusters struct {
 	bandplan bandplan.Bandplan
 	entities DXCCFinder
 
+	callsignParser model.CallsignParser
+
 	view          View
 	asyncRunner   model.AsyncRunner
 	ignoreUpdates bool
@@ -53,7 +55,7 @@ type Clusters struct {
 	myContinent string
 }
 
-func NewClusters(sources []model.SpotSource, bandmap Bandmap, bandplan bandplan.Bandplan, entities DXCCFinder, clock model.Clock, spotLifetime time.Duration, asyncRunner model.AsyncRunner) *Clusters {
+func NewClusters(sources []model.SpotSource, bandmap Bandmap, bandplan bandplan.Bandplan, entities DXCCFinder, clock model.Clock, spotLifetime time.Duration, asyncRunner model.AsyncRunner, callsignParser model.CallsignParser) *Clusters {
 	if asyncRunner == nil {
 		asyncRunner = func(f func()) { f() }
 	}
@@ -63,6 +65,8 @@ func NewClusters(sources []model.SpotSource, bandmap Bandmap, bandplan bandplan.
 		bandplan:    bandplan,
 		entities:    entities,
 		asyncRunner: asyncRunner,
+
+		callsignParser: callsignParser,
 	}
 
 	for _, spotSource := range sources {
@@ -418,7 +422,7 @@ func (c *cluster) findSpotterRegion(spotter string) (string, string, bool) {
 	} else {
 		spotterCallString = before
 	}
-	spotterCall, err := model.ParseCallsign(spotterCallString)
+	spotterCall, err := c.parent.callsignParser.Parse(spotterCallString)
 	if err != nil {
 		return "", "", false
 	}

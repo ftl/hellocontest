@@ -8,9 +8,10 @@ import (
 	"github.com/ftl/hellocontest/core/model"
 )
 
-func New() *Finder {
+func New(callsignParser model.CallsignParser) *Finder {
 	result := &Finder{
-		available: make(chan struct{}),
+		available:      make(chan struct{}),
+		callsignParser: callsignParser,
 	}
 
 	go func() {
@@ -27,8 +28,9 @@ func New() *Finder {
 
 // Finder is thread-safe.
 type Finder struct {
-	database  *scp.Database
-	available chan struct{}
+	database       *scp.Database
+	available      chan struct{}
+	callsignParser model.CallsignParser
 }
 
 func (f *Finder) Available() bool {
@@ -64,14 +66,14 @@ func (f *Finder) Find(s string) ([]model.AnnotatedCallsign, error) {
 		return nil, err
 	}
 
-	return toAnnotatedCallsigns(matches), nil
+	return toAnnotatedCallsigns(matches, f.callsignParser), nil
 }
 
-func toAnnotatedCallsigns(matches []scp.Match) []model.AnnotatedCallsign {
+func toAnnotatedCallsigns(matches []scp.Match, parser model.CallsignParser) []model.AnnotatedCallsign {
 	result := make([]model.AnnotatedCallsign, 0, len(matches))
 
 	for _, match := range matches {
-		annotatedCallsign, err := toAnnotatedCallsign(match)
+		annotatedCallsign, err := toAnnotatedCallsign(match, parser)
 		if err != nil {
 			log.Print(err)
 			continue
@@ -82,10 +84,10 @@ func toAnnotatedCallsigns(matches []scp.Match) []model.AnnotatedCallsign {
 	return result
 }
 
-func toAnnotatedCallsign(match scp.Match) (model.AnnotatedCallsign, error) {
-	cs, err := model.ParseCallsign(match.Key())
+func toAnnotatedCallsign(match scp.Match, parser model.CallsignParser) (model.AnnotatedCallsign, error) {
+	cs, err := parser.Parse(match.Key())
 	if err != nil {
-		return model.AnnotatedCallsign{}, nil
+		return model.AnnotatedCallsign{}, err
 	}
 	return model.AnnotatedCallsign{
 		Callsign:   cs,

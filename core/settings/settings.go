@@ -115,7 +115,7 @@ type View interface {
 	SetMultisGoal(string)
 }
 
-func New(configurationFileOpener ConfigurationFileOpener, clock model.Clock, browserOpener BrowserOpener, callHistory CallHistory, station model.Station, contest model.Contest) *Settings {
+func New(configurationFileOpener ConfigurationFileOpener, clock model.Clock, browserOpener BrowserOpener, callHistory CallHistory, station model.Station, contest model.Contest, callsignParser model.CallsignParser) *Settings {
 	result := &Settings{
 		writer:                  new(nullWriter),
 		clock:                   clock,
@@ -129,6 +129,7 @@ func New(configurationFileOpener ConfigurationFileOpener, clock model.Clock, bro
 		defaultContest:          contest,
 		savedStation:            station,
 		savedContest:            deepCopyContest(contest),
+		callsignParser:          callsignParser,
 	}
 
 	if callHistory == nil {
@@ -144,6 +145,7 @@ func New(configurationFileOpener ConfigurationFileOpener, clock model.Clock, bro
 }
 
 type Settings struct {
+	callsignParser                 model.CallsignParser
 	writer                         Writer
 	clock                          model.Clock
 	view                           View
@@ -391,7 +393,7 @@ func (s *Settings) OpenConfigurationFile() {
 }
 
 func (s *Settings) EnterStationCallsign(value string) {
-	cs, err := model.ParseCallsign(value)
+	cs, err := s.callsignParser.Parse(value)
 	if err != nil {
 		s.view.ShowMessage(fmt.Sprintf("%v", err))
 		return
@@ -404,7 +406,7 @@ func (s *Settings) EnterStationOperator(value string) {
 	var cs model.Callsign
 	var err error
 	if value != "" {
-		cs, err = model.ParseCallsign(value)
+		cs, err = s.callsignParser.Parse(value)
 	}
 	if err != nil {
 		s.view.ShowMessage(fmt.Sprintf("%v", err))

@@ -1,10 +1,12 @@
 package entry
 
 import (
+	"errors"
 	"testing"
 	"time"
 
 	"github.com/ftl/conval"
+	"github.com/ftl/hamradio/callsign"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/mock"
 
@@ -12,6 +14,21 @@ import (
 	"github.com/ftl/hellocontest/core/mocked"
 	"github.com/ftl/hellocontest/core/model"
 )
+
+var testParser = model.CallsignParserFunc(callsign.Parse)
+
+func TestEntryController_UsesTheCallsignParser(t *testing.T) {
+	_, _, _, _, controller, _ := setupEntryTest()
+	controller.activeField[controller.focusedVFO] = model.CallsignField
+	controller.input[controller.focusedVFO].callsign = "DL1ABC"
+
+	assert.Equal(t, ESMCallsignValid, controller.currentESMState())
+
+	controller.callsignParser = model.CallsignParserFunc(func(string) (model.Callsign, error) {
+		return model.Callsign{}, errors.New("failing parser")
+	})
+	assert.Equal(t, ESMCallsignInvalid, controller.currentESMState())
+}
 
 func TestEntryController_Clear(t *testing.T) {
 	_, log, qsoList, _, controller, _ := setupEntryTestWithClassicExchangeFields()
@@ -84,7 +101,7 @@ func TestEntryController_EnterNewCallsign(t *testing.T) {
 func TestEntryController_EnterDuplicateCallsign(t *testing.T) {
 	_, log, _, view, controller, _ := setupEntryTestWithClassicExchangeFields()
 
-	dl1abc, _ := model.ParseCallsign("DL1ABC")
+	dl1abc := model.MustParseCallsign("DL1ABC")
 	qso := model.QSO{
 		Callsign:      dl1abc,
 		Band:          model.Band20m,
@@ -133,7 +150,7 @@ func TestEntryController_EnterFrequency(t *testing.T) {
 func TestEntryController_LogNewQSO(t *testing.T) {
 	clock, log, qsoList, _, controller, _ := setupEntryTestWithClassicExchangeFields()
 
-	dl1abc, _ := model.ParseCallsign("DL1ABC")
+	dl1abc := model.MustParseCallsign("DL1ABC")
 	qso := model.QSO{
 		Callsign:      dl1abc,
 		Time:          clock.Now(),
@@ -313,8 +330,8 @@ func TestEntryController_EnterCallsignCheckForDuplicateAndShowMessage(t *testing
 	log.On("NextQSONumber").Return(model.QSONumber(1))
 	view.Activate()
 
-	dl1ab, _ := model.ParseCallsign("DL1AB")
-	dl1abc, _ := model.ParseCallsign("DL1ABC")
+	dl1ab := model.MustParseCallsign("DL1AB")
+	dl1abc := model.MustParseCallsign("DL1ABC")
 	qso := model.QSO{
 		Callsign:    dl1ab,
 		Time:        clock.Now(),
@@ -339,7 +356,7 @@ func TestEntryController_EnterCallsignCheckForDuplicateAndShowMessage(t *testing
 func TestEntryController_LogDuplicateQSO(t *testing.T) {
 	clock, log, qsoList, _, controller, _ := setupEntryTestWithClassicExchangeFields()
 
-	dl1abc, _ := model.ParseCallsign("DL1ABC")
+	dl1abc := model.MustParseCallsign("DL1ABC")
 	qso := model.QSO{
 		Callsign:      dl1abc,
 		Time:          clock.Now().Add(-1 * time.Minute),
@@ -405,7 +422,7 @@ func TestEntryController_SelectRowForEditing(t *testing.T) {
 	clock, _, _, view, controller, _ := setupEntryTestWithClassicExchangeFields()
 	view.Activate()
 
-	dl1abc, _ := model.ParseCallsign("DL1ABC")
+	dl1abc := model.MustParseCallsign("DL1ABC")
 	qso := model.QSO{
 		Band:          model.Band80m,
 		Mode:          model.ModeCW,
@@ -440,8 +457,8 @@ func TestEntryController_SelectRowForEditing(t *testing.T) {
 func TestEntryController_EditQSO(t *testing.T) {
 	clock, log, _, _, controller, _ := setupEntryTestWithClassicExchangeFields()
 
-	dl1abc, _ := model.ParseCallsign("DL1ABC")
-	dl2abc, _ := model.ParseCallsign("DL2ABC")
+	dl1abc := model.MustParseCallsign("DL1ABC")
+	dl2abc := model.MustParseCallsign("DL2ABC")
 	qso := model.QSO{
 		Band:          model.Band80m,
 		Mode:          model.ModeCW,
@@ -483,7 +500,7 @@ func setupEntryTest() (model.Clock, *mocked.Log, *mocked.QSOList, *mocked.EntryV
 	view := new(mocked.EntryView)
 	view.On("SetSerialClaim", mock.Anything, mock.Anything, mock.Anything).Maybe()
 	settings := &testSettings{myCall: "DL0ABC"}
-	controller := NewController(settings, clock, log, qsoList, new(nullBandmap), testRunSync)
+	controller := NewController(settings, clock, log, qsoList, new(nullBandmap), testRunSync, testParser)
 	vfo := &testVFO{controller}
 	controller.SetVFO(model.VFO1, vfo)
 	controller.SetView(view)
@@ -502,7 +519,7 @@ func setupEntryTestWithClassicExchangeFields() (model.Clock, *mocked.Log, *mocke
 	view.On("SetSerialClaim", mock.Anything, mock.Anything, mock.Anything).Maybe()
 	exchangeFields := []conval.ExchangeField{{conval.RSTProperty}, {conval.SerialNumberProperty}, {conval.GenericTextProperty}}
 	settings := &testSettings{myCall: "DL0ABC", exchangeFields: exchangeFields, exchangeValues: []string{"599", "", ""}, generateSerialExchange: true}
-	controller := NewController(settings, clock, log, qsoList, new(nullBandmap), testRunSync)
+	controller := NewController(settings, clock, log, qsoList, new(nullBandmap), testRunSync, testParser)
 	vfo := &testVFO{controller}
 	controller.SetVFO(model.VFO1, vfo)
 	controller.SetView(view)
@@ -525,7 +542,7 @@ func setupEntryTestWithExchangeFields(exchangeFieldCount int) (model.Clock, *moc
 		exchangeFields[i] = conval.ExchangeField{conval.GenericTextProperty}
 	}
 	settings := &testSettings{myCall: "DL0ABC", exchangeFields: exchangeFields, exchangeValues: exchangeValues}
-	controller := NewController(settings, clock, log, qsoList, new(nullBandmap), testRunSync)
+	controller := NewController(settings, clock, log, qsoList, new(nullBandmap), testRunSync, testParser)
 	vfo := &testVFO{controller}
 	controller.SetVFO(model.VFO1, vfo)
 	controller.SetView(view)

@@ -80,6 +80,7 @@ type Controller struct {
 
 	bandplan          bandplan.Bandplan
 	dxccFinder        *dxcc.Finder
+	callsignParser    model.CallsignParser
 	scpFinder         *scp.Finder
 	callHistoryFinder *callhistory.Finder
 	hamDXMap          *hamdxmap.HamDXMap
@@ -127,7 +128,7 @@ type View interface {
 type Configuration interface {
 	LogDirectory() string
 	HamDXMapPort() int
-	Station() model.Station
+	Station(model.CallsignParser) model.Station
 	Contest() model.Contest
 	KeyerSettings() model.KeyerSettings
 	KeyerPresets() []model.KeyerPreset
@@ -168,31 +169,34 @@ func (c *Controller) Startup() {
 
 	c.ServiceStatus = newServiceStatus(c.asyncRunner)
 
-	c.callHistoryFinder = callhistory.New(c.ServiceStatus.StatusChanged)
+	c.dxccFinder = dxcc.New()
+	c.callsignParser = c.dxccFinder.Parser()
+
+	c.callHistoryFinder = callhistory.New(c.ServiceStatus.StatusChanged, c.callsignParser)
 	c.Settings = settings.New(
 		c.OpenConfigurationFile,
 		c.clock,
 		c.openWithExternalApplication,
 		c.callHistoryFinder,
-		c.configuration.Station(),
+		c.configuration.Station(c.callsignParser),
 		c.configuration.Contest(),
+		c.callsignParser,
 	)
 	c.callHistoryFinder.Notify(c.Settings)
 	c.NewContestController = newcontest.NewController(c.Settings, c.configuration.LogDirectory())
 	c.ExportCabrilloController = cabrillo.NewController()
 
-	c.bandplan = model.BandplanByID(c.configuration.Station().Bandplan)
-	c.dxccFinder = dxcc.New()
+	c.bandplan = model.BandplanByID(c.configuration.Station(c.callsignParser).Bandplan)
 	// the settings need the DXCC entity of the station to find the multiplier properties
 	c.Settings.SetDXCCEntities(c.dxccFinder)
-	c.scpFinder = scp.New()
+	c.scpFinder = scp.New(c.callsignParser)
 	c.hamDXMap = hamdxmap.NewHamDXMap(c.configuration.HamDXMapPort())
 
 	c.QSOList = logbook.NewQSOList(c.Settings)
 	c.QTCList = logbook.NewQTCList()
 	c.ScoreController = score.NewController(c.Settings)
 
-	c.Logbook = logbook.NewLogbook(c.clock, c.Settings, c.dxccFinder)
+	c.Logbook = logbook.NewLogbook(c.clock, c.Settings, c.dxccFinder, c.callsignParser)
 	c.Logbook.Notify(c.QSOList)
 	c.Logbook.Notify(c.QTCList)
 	c.Logbook.Notify(c.ScoreController)
@@ -200,7 +204,7 @@ func (c *Controller) Startup() {
 	c.Bandmap = bandmap.NewBandmap(c.clock, c.Settings, c.Logbook, c.session, c.asyncRunner, bandmap.DefaultUpdatePeriod, c.configuration.SpotLifetime())
 	c.Logbook.Notify(c.Bandmap)
 
-	c.Clusters = cluster.NewClusters(c.configuration.SpotSources(), c.Bandmap, c.bandplan, c.dxccFinder, c.clock, c.configuration.SpotLifetime(), c.asyncRunner)
+	c.Clusters = cluster.NewClusters(c.configuration.SpotSources(), c.Bandmap, c.bandplan, c.dxccFinder, c.clock, c.configuration.SpotLifetime(), c.asyncRunner, c.callsignParser)
 	c.Entry = entry.NewController(
 		c.Settings,
 		c.clock,
@@ -208,6 +212,7 @@ func (c *Controller) Startup() {
 		c.QSOList,
 		c.Bandmap,
 		c.asyncRunner,
+		c.callsignParser,
 	)
 	c.Entry.SetESMEnabled(c.session.ESM())
 	c.Entry.Notify(c.session)
@@ -225,7 +230,7 @@ func (c *Controller) Startup() {
 	c.Entry.Notify(c.Workmode)
 	c.QSOList.Notify(c.Workmode)
 
-	c.Callinfo = callinfo.New(c.dxccFinder, c.scpFinder, c.callHistoryFinder, c.Logbook, c.Logbook, c.Logbook)
+	c.Callinfo = callinfo.New(c.dxccFinder, c.scpFinder, c.callHistoryFinder, c.Logbook, c.Logbook, c.Logbook, c.callsignParser)
 	c.Entry.SetCallinfo(c.Callinfo)
 	c.Callinfo.Notify(c.Entry)
 
@@ -323,7 +328,7 @@ func (c *Controller) Startup() {
 		c.ServiceStatus.StatusChanged(model.RemoteService, false)
 	}
 
-	c.QTCController = qtc.NewController(c.clock, c, c.Logbook, c.QTCList, c.Entry, c.Keyer)
+	c.QTCController = qtc.NewController(c.clock, c, c.Logbook, c.QTCList, c.Entry, c.Keyer, c.callsignParser)
 
 	c.Rate = rate.NewCounter(c.clock, c.asyncRunner)
 	c.QSOList.Notify(logbook.QSOsClearedListenerFunc(c.Rate.Clear))
@@ -425,7 +430,7 @@ func (c *Controller) openCurrentLog() error {
 	if c.scriptedFilename != "" {
 		filename = c.scriptedFilename
 	}
-	store := store.NewFileStore(filename)
+	store := store.NewFileStore(filename, c.callsignParser)
 	if !store.Exists() {
 		err := store.Clear()
 		if err != nil {
@@ -609,7 +614,7 @@ func (c *Controller) New() {
 		return
 	}
 
-	store := store.NewFileStore(filename)
+	store := store.NewFileStore(filename, c.callsignParser)
 	err = store.Clear()
 	if err != nil {
 		c.view.ShowErrorDialog("Cannot create %s: %v", filepath.Base(newContest.Filename), err)
@@ -654,7 +659,7 @@ func (c *Controller) Open() {
 		return
 	}
 
-	store := store.NewFileStore(filename)
+	store := store.NewFileStore(filename, c.callsignParser)
 	qsos, station, contest, keyerSettings, qtcs, err := store.ReadAll()
 	if err != nil {
 		c.view.ShowErrorDialog("Cannot open %s: %v", filepath.Base(filename), err)
@@ -686,7 +691,7 @@ func (c *Controller) SaveAs() {
 		return
 	}
 
-	store := store.NewFileStore(filename)
+	store := store.NewFileStore(filename, c.callsignParser)
 	err = store.Clear()
 	if err != nil {
 		c.view.ShowErrorDialog("Cannot create %s: %v", filepath.Base(filename), err)

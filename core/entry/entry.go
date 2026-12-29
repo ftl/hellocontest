@@ -95,7 +95,7 @@ type Bandmap interface {
 }
 
 // NewController returns a new entry controller.
-func NewController(settings model.Settings, clock model.Clock, logbook Logbook, qsoList QSOList, bandmap Bandmap, asyncRunner model.AsyncRunner) *Controller {
+func NewController(settings model.Settings, clock model.Clock, logbook Logbook, qsoList QSOList, bandmap Bandmap, asyncRunner model.AsyncRunner, callsignParser model.CallsignParser) *Controller {
 	result := &Controller{
 		clock:       clock,
 		view:        new(nullView),
@@ -106,6 +106,8 @@ func NewController(settings model.Settings, clock model.Clock, logbook Logbook, 
 		bandmap:     bandmap,
 		esmView:     new(nullESMView),
 		vfoSwitcher: new(nullVFOSwitcher),
+
+		callsignParser: callsignParser,
 
 		vfos:                 make([]model.VFO, model.VFOCount),
 		input:                make([]input, model.VFOCount),
@@ -160,6 +162,7 @@ type editSnapshot struct {
 
 type Controller struct {
 	clock           model.Clock
+	callsignParser  model.CallsignParser
 	view            View
 	logbook         Logbook
 	qsoList         QSOList
@@ -360,7 +363,7 @@ func (c *Controller) GotoNextPlaceholder() {
 }
 
 func (c *Controller) leaveCallsignField() {
-	callsign, err := model.ParseCallsign(c.input[c.focusedVFO].callsign)
+	callsign, err := c.callsignParser.Parse(c.input[c.focusedVFO].callsign)
 	if err != nil {
 		fmt.Println(err)
 		return
@@ -968,7 +971,7 @@ func (c *Controller) enterCallsign(s string) {
 	c.emitCallsignEntered(c.input[c.focusedVFO].callsign)
 	c.callinfoInputChanged(c.focusedVFO, c.input[c.focusedVFO].callsign, c.selectedBand[c.focusedVFO], c.selectedMode[c.focusedVFO], c.input[c.focusedVFO].theirExchange)
 
-	callsign, err := model.ParseCallsign(s)
+	callsign, err := c.callsignParser.Parse(s)
 	if err != nil {
 		return
 	}
@@ -1027,7 +1030,7 @@ func (c *Controller) EnterPressed() {
 func (c *Controller) CurrentQSOState() (model.Callsign, model.QSODataState) {
 	callEmpty := (c.input[c.focusedVFO].callsign == "")
 
-	call, err := model.ParseCallsign(c.input[c.focusedVFO].callsign)
+	call, err := c.callsignParser.Parse(c.input[c.focusedVFO].callsign)
 	callOK := (err == nil)
 
 	theirExchange := make([]string, len(c.theirExchangeFields))
@@ -1056,7 +1059,7 @@ func (c *Controller) Log() {
 		qso.Time = c.clock.Now()
 	}
 
-	qso.Callsign, err = model.ParseCallsign(c.input[c.focusedVFO].callsign)
+	qso.Callsign, err = c.callsignParser.Parse(c.input[c.focusedVFO].callsign)
 	if err != nil {
 		c.showErrorOnField(err, model.CallsignField)
 		return
@@ -1173,7 +1176,7 @@ func (c *Controller) parseCallsignCommand() bool {
 		return true
 	}
 
-	if call, ok := parseBandmapCallsign(c.input[c.focusedVFO].callsign); ok {
+	if call, ok := parseBandmapCallsign(c.input[c.focusedVFO].callsign, c.callsignParser); ok {
 		c.bandmap.SelectByCallsign(call)
 		return true
 	}
@@ -1220,13 +1223,13 @@ func parseTextMarkerCommand(s string) (string, bool) {
 	return text, true
 }
 
-func parseBandmapCallsign(s string) (model.Callsign, bool) {
+func parseBandmapCallsign(s string, parser model.CallsignParser) (model.Callsign, bool) {
 	text, found := strings.CutPrefix(strings.TrimSpace(s), commandPrefix)
 	if !found {
 		return model.Callsign{}, false
 	}
 
-	call, err := model.ParseCallsign(text)
+	call, err := parser.Parse(text)
 	if err != nil {
 		log.Printf("invalid bandmap callsign: %v", err)
 		return model.Callsign{}, false
@@ -1509,7 +1512,7 @@ func (c *Controller) MarkInBandmap() {
 		return
 	}
 
-	call, err := model.ParseCallsign(callsign)
+	call, err := c.callsignParser.Parse(callsign)
 	if err != nil {
 		// an incomplete callsign is no spot for the other operators, but the operator
 		// parks the QSO at a marker and continues it later

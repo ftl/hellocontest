@@ -1,9 +1,12 @@
 package settings
 
 import (
+	"errors"
 	"testing"
 
 	"github.com/ftl/conval"
+	"github.com/ftl/hamradio/callsign"
+	"github.com/stretchr/testify/assert"
 
 	"github.com/ftl/hellocontest/core/dxcc"
 	"github.com/ftl/hellocontest/core/model"
@@ -15,6 +18,20 @@ type recordingView struct {
 	bandplan        string
 }
 
+var testParser = model.CallsignParserFunc(callsign.Parse)
+
+func TestEnterStationCallsignUsesTheCallsignParser(t *testing.T) {
+	s := New(nil, nil, nil, nil, model.Station{}, model.Contest{}, model.CallsignParserFunc(func(string) (model.Callsign, error) {
+		return model.Callsign{}, errors.New("failing parser")
+	}))
+
+	s.EnterStationCallsign("DL1ABC")
+	s.EnterStationOperator("DL2ABC")
+
+	assert.Equal(t, model.Callsign{}, s.station.Callsign)
+	assert.Equal(t, model.Callsign{}, s.station.Operator)
+}
+
 func (v *recordingView) Ready() bool { return true }
 func (v *recordingView) SetStationBandplanOptions(ids, labels []string) {
 	v.bandplanOptions = ids
@@ -23,7 +40,7 @@ func (v *recordingView) SetStationBandplan(id string) { v.bandplan = id }
 
 func TestShowSettingsSelectsConfiguredBandplan(t *testing.T) {
 	station := model.Station{Bandplan: model.BandplanIARURegion3}
-	s := New(nil, nil, nil, nil, station, model.Contest{})
+	s := New(nil, nil, nil, nil, station, model.Contest{}, testParser)
 
 	view := &recordingView{nullView: new(nullView)}
 	s.SetView(view)
@@ -37,7 +54,7 @@ func TestShowSettingsSelectsConfiguredBandplan(t *testing.T) {
 // loaded, then Reset() restores the config default, then the dialog is shown.
 func TestNewContestResetRestoresConfiguredBandplan(t *testing.T) {
 	config := model.Station{Bandplan: model.BandplanIARURegion3}
-	s := New(nil, nil, nil, nil, config, model.Contest{})
+	s := New(nil, nil, nil, nil, config, model.Contest{}, testParser)
 
 	view := &recordingView{nullView: new(nullView)}
 	s.SetView(view)
@@ -101,7 +118,7 @@ func TestShowSettingsOffersTheDetailedMultisOnlyWithSeveralProperties(t *testing
 		t.Run(tc.desc, func(t *testing.T) {
 			station := model.Station{Callsign: model.MustParseCallsign("DL1ABC")}
 			contest := model.Contest{Definition: tc.definition, DetailedMultis: tc.detailedMultis}
-			s := New(nil, nil, nil, nil, station, contest)
+			s := New(nil, nil, nil, nil, station, contest, testParser)
 			s.SetDXCCEntities(&testEntities{entity: dxcc.Prefix{PrimaryPrefix: "DL", Continent: "EU"}})
 			view := &detailedMultisView{nullView: new(nullView)}
 
@@ -142,7 +159,7 @@ func (h *callHistorySpy) lastActivatedFile() string {
 // the default contest.
 func TestNewContestResetDropsTheCallHistoryOfTheContestBefore(t *testing.T) {
 	callHistory := new(callHistorySpy)
-	s := New(nil, nil, nil, callHistory, model.Station{}, model.Contest{})
+	s := New(nil, nil, nil, callHistory, model.Station{}, model.Contest{}, testParser)
 	s.SetView(&recordingView{nullView: new(nullView)})
 	s.SetContest(model.Contest{
 		CallHistoryFilename:   "/home/dl1abc/contest.txt",

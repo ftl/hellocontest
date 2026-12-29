@@ -68,10 +68,10 @@ type Callinfo struct {
 	frames [model.VFOCount]model.CallinfoFrame
 }
 
-func New(entities DXCCFinder, callsigns CallsignFinder, callHistory CallHistoryFinder, dupeChecker DupeChecker, valuer Valuer, qtcProvider QTCProvider) *Callinfo {
+func New(entities DXCCFinder, callsigns CallsignFinder, callHistory CallHistoryFinder, dupeChecker DupeChecker, valuer Valuer, qtcProvider QTCProvider, callsignParser model.CallsignParser) *Callinfo {
 	result := &Callinfo{
 		view:        new(nullView),
-		collector:   NewCollector(entities, callsigns, callHistory, dupeChecker, valuer, qtcProvider),
+		collector:   NewCollector(entities, callsigns, callHistory, dupeChecker, valuer, qtcProvider, callsignParser),
 		supercheck:  NewSupercheck(entities, callsigns, callHistory, dupeChecker, valuer),
 		qtcProvider: qtcProvider,
 	}

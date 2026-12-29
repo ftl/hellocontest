@@ -16,6 +16,8 @@ type Collector struct {
 	valuer      Valuer
 	qtcProvider QTCProvider
 
+	callsignParser model.CallsignParser
+
 	dataLock *sync.RWMutex
 
 	myLocator                locator.Locator
@@ -27,7 +29,7 @@ type Collector struct {
 }
 
 func NewCollector(dxcc DXCCFinder, callsigns CallsignFinder, history CallHistoryFinder,
-	dupes DupeChecker, valuer Valuer, qtcProvider QTCProvider) *Collector {
+	dupes DupeChecker, valuer Valuer, qtcProvider QTCProvider, callsignParser model.CallsignParser) *Collector {
 
 	return &Collector{
 		dxcc:        dxcc,
@@ -37,7 +39,9 @@ func NewCollector(dxcc DXCCFinder, callsigns CallsignFinder, history CallHistory
 		valuer:      valuer,
 		qtcProvider: qtcProvider,
 		dataLock:    &sync.RWMutex{},
-		totalScore:  model.BandScore{Points: 1, Multis: 1},
+
+		callsignParser: callsignParser,
+		totalScore:     model.BandScore{Points: 1, Multis: 1},
 	}
 }
 
@@ -105,7 +109,7 @@ func (c *Collector) UpdateValue(info *model.Callinfo, band model.Band, mode mode
 }
 
 func (c *Collector) addCallsign(info *model.Callinfo) bool {
-	call, err := model.ParseCallsign(info.Input)
+	call, err := c.callsignParser.Parse(info.Input)
 	info.CallValid = (err == nil)
 	if info.CallValid {
 		info.Call = call

@@ -1,13 +1,37 @@
 package callhistory
 
 import (
+	"errors"
 	"sync"
 	"testing"
 
+	"github.com/ftl/hamradio/callsign"
 	"github.com/ftl/hamradio/scp"
 
 	"github.com/ftl/hellocontest/core/model"
 )
+
+var testParser = model.CallsignParserFunc(callsign.Parse)
+
+func TestToAnnotatedCallsignUsesTheCallsignParser(t *testing.T) {
+	database := scp.NewDatabase()
+	database.Add("DL1ABC")
+	matches, err := database.Find("DL1ABC")
+	if err != nil || len(matches) == 0 {
+		t.Fatalf("no match: %v", err)
+	}
+
+	actual, _ := toAnnotatedCallsign(matches[0], testParser)
+	if actual.Callsign.String() != "DL1ABC" {
+		t.Errorf("got %q with the real parser", actual.Callsign.String())
+	}
+	_, err = toAnnotatedCallsign(matches[0], model.CallsignParserFunc(func(string) (model.Callsign, error) {
+		return model.Callsign{}, errors.New("failing parser")
+	}))
+	if err == nil {
+		t.Error("the error of the failing parser is missing")
+	}
+}
 
 func TestFinder_AvailableFor(t *testing.T) {
 	loaded := &scp.Database{}
@@ -26,7 +50,7 @@ func TestFinder_AvailableFor(t *testing.T) {
 	}
 	for _, tc := range tt {
 		t.Run(tc.name, func(t *testing.T) {
-			f := &Finder{database: tc.database, fieldNames: tc.fieldNames}
+			f := &Finder{database: tc.database, fieldNames: tc.fieldNames, callsignParser: testParser}
 			if got := f.AvailableFor(tc.fieldIndex); got != tc.expected {
 				t.Errorf("AvailableFor(%d) = %v, want %v", tc.fieldIndex, got, tc.expected)
 			}

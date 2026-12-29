@@ -29,7 +29,7 @@ func TestA1_EnterCallsign_Valid(t *testing.T) {
 }
 
 func TestA1_EnterCallsign_Duplicate(t *testing.T) {
-	dl1abc, _ := model.ParseCallsign("DL1ABC")
+	dl1abc := model.MustParseCallsign("DL1ABC")
 	dupe := model.QSO{Callsign: dl1abc, MyNumber: 1}
 
 	NewScenario(t).
@@ -71,7 +71,7 @@ func TestA2_LeaveCallsign_NoDuplicate(t *testing.T) {
 }
 
 func TestA2_LeaveCallsign_Duplicate(t *testing.T) {
-	dl1abc, _ := model.ParseCallsign("DL1ABC")
+	dl1abc := model.MustParseCallsign("DL1ABC")
 	dupe := model.QSO{Callsign: dl1abc, MyNumber: 1}
 
 	NewScenario(t).
@@ -102,7 +102,7 @@ func TestA2_LeaveCallsign_PredictionFillsEmptySlot(t *testing.T) {
 func TestA2_LeaveCallsign_Editing_SameCallsign_NoMarker(t *testing.T) {
 	// Editing the QSO's own callsign: duplicate marker stays false
 	// even though the callsign appears in the logbook.
-	dl1abc, _ := model.ParseCallsign("DL1ABC")
+	dl1abc := model.MustParseCallsign("DL1ABC")
 	editedQSO := model.QSO{Callsign: dl1abc, MyNumber: 7}
 
 	NewScenario(t).
@@ -116,8 +116,8 @@ func TestA2_LeaveCallsign_Editing_SameCallsign_NoMarker(t *testing.T) {
 
 func TestA2_LeaveCallsign_Editing_DifferentCallsign_ShowsMarker(t *testing.T) {
 	// Editing: changed callsign that is a duplicate → marker shown.
-	dl1abc, _ := model.ParseCallsign("DL1ABC")
-	dl2xyz, _ := model.ParseCallsign("DL2XYZ")
+	dl1abc := model.MustParseCallsign("DL1ABC")
+	dl2xyz := model.MustParseCallsign("DL2XYZ")
 	editedQSO := model.QSO{Callsign: dl1abc, MyNumber: 7}
 	dupeQSO := model.QSO{Callsign: dl2xyz, MyNumber: 3}
 
@@ -395,7 +395,7 @@ func TestC1_LogValidQSO_SearchPounce_AddsWorkedSpotToBandmap(t *testing.T) {
 
 func TestC1_LogDuplicateQSO_StillAddsToLogbook(t *testing.T) {
 	// Duplicate callsign: duplicate marker shown but QSO still added (C1 makes no exception).
-	dl1abc, _ := model.ParseCallsign("DL1ABC")
+	dl1abc := model.MustParseCallsign("DL1ABC")
 	dupe := model.QSO{Callsign: dl1abc, MyNumber: 1}
 
 	NewScenario(t).
@@ -613,7 +613,7 @@ func TestC11_EnterPressed_CommandPrecedesESMAndLog(t *testing.T) {
 // Invariants: logbook.
 
 func TestD1_Clear_WhileEditing_ExitsEditMode(t *testing.T) {
-	dl1abc, _ := model.ParseCallsign("DL1ABC")
+	dl1abc := model.MustParseCallsign("DL1ABC")
 	qso := model.QSO{
 		Callsign:      dl1abc,
 		MyNumber:      7,
@@ -690,7 +690,7 @@ func TestD3_VFOTuned_SmallChange_KeepsTheInput(t *testing.T) {
 // Invariants: core/vfo decides which report is a tuning, see vfo.vfoFrequencyChanged.
 
 func TestD4_FrequencyReports_NeverClearTheInput(t *testing.T) {
-	dl1abc, _ := model.ParseCallsign("DL1ABC")
+	dl1abc := model.MustParseCallsign("DL1ABC")
 	entry := model.BandmapEntry{Call: dl1abc, Frequency: 14200000}
 
 	NewScenario(t).
@@ -708,7 +708,7 @@ func TestD4_FrequencyReports_NeverClearTheInput(t *testing.T) {
 // Invariants: logbook; VFO2 state.
 
 func TestE1_QSOSelected_EntersEditMode(t *testing.T) {
-	dl1abc, _ := model.ParseCallsign("DL1ABC")
+	dl1abc := model.MustParseCallsign("DL1ABC")
 	qso := model.QSO{
 		Callsign: dl1abc,
 		MyNumber: 7,
@@ -732,7 +732,7 @@ func TestE1_QSOSelected_EntersEditMode(t *testing.T) {
 func TestE2_QSOSelection_Ignored_WhenFlagSet(t *testing.T) {
 	// selectLastQSO() sets ignoreQSOSelection=true, calls qsoList.SelectLastQSO(), then resets.
 	// Our qsoListSpy fires QSOSelected synchronously inside SelectLastQSO; it must be ignored.
-	dl1abc, _ := model.ParseCallsign("DL1ABC")
+	dl1abc := model.MustParseCallsign("DL1ABC")
 	autoQSO := model.QSO{Callsign: dl1abc, MyNumber: 42}
 
 	s := NewScenario(t).WithClassicExchange()
@@ -760,7 +760,7 @@ func TestE3_EditLastQSO_CallsSelectLastQSO(t *testing.T) {
 // Invariants: original time; original workmode.
 
 func TestE4_SaveEditedQSO_UpdatesLogbook(t *testing.T) {
-	dl1abc, _ := model.ParseCallsign("DL1ABC")
+	dl1abc := model.MustParseCallsign("DL1ABC")
 	qso := model.QSO{
 		Callsign:      dl1abc,
 		MyNumber:      7,
@@ -784,7 +784,7 @@ func TestE4_SaveEditedQSO_UpdatesLogbook(t *testing.T) {
 // Post: event ignored; VFO1 row unchanged.
 
 func TestE5_VFO1BandChanged_Ignored_DuringEdit(t *testing.T) {
-	dl1abc, _ := model.ParseCallsign("DL1ABC")
+	dl1abc := model.MustParseCallsign("DL1ABC")
 	qso := model.QSO{
 		Callsign:      dl1abc,
 		MyNumber:      7,
@@ -802,7 +802,7 @@ func TestE5_VFO1BandChanged_Ignored_DuringEdit(t *testing.T) {
 }
 
 func TestE5_VFO1ModeChanged_Ignored_DuringEdit(t *testing.T) {
-	dl1abc, _ := model.ParseCallsign("DL1ABC")
+	dl1abc := model.MustParseCallsign("DL1ABC")
 	qso := model.QSO{
 		Callsign:      dl1abc,
 		MyNumber:      7,
@@ -822,7 +822,7 @@ func TestE5_VFO1ModeChanged_Ignored_DuringEdit(t *testing.T) {
 func TestE5_VFO1FrequencyChanged_Ignored_DuringEdit(t *testing.T) {
 	// Large jump (1000 Hz > 250 Hz threshold) that would normally trigger Clear.
 	// During edit it must be fully ignored: no view update, no Clear.
-	dl1abc, _ := model.ParseCallsign("DL1ABC")
+	dl1abc := model.MustParseCallsign("DL1ABC")
 	qso := model.QSO{
 		Callsign:      dl1abc,
 		MyNumber:      7,
@@ -920,7 +920,7 @@ func TestF4_ESMRecomputedOnWorkmodeChange(t *testing.T) {
 // Post: ESM step not taken; Log path used.
 
 func TestF5_EnterPressed_Editing_SkipsESM(t *testing.T) {
-	dl1abc, _ := model.ParseCallsign("DL1ABC")
+	dl1abc := model.MustParseCallsign("DL1ABC")
 	qso := model.QSO{
 		Callsign:      dl1abc,
 		MyNumber:      7,
@@ -960,7 +960,7 @@ func TestG1_MarkInBandmap_AddsManualSpot(t *testing.T) {
 // Invariants: logbook; contest.
 
 func TestG2_EntrySelected_ClearsAndEntersCallsign(t *testing.T) {
-	dl1abc, _ := model.ParseCallsign("DL1ABC")
+	dl1abc := model.MustParseCallsign("DL1ABC")
 	bEntry := model.BandmapEntry{Call: dl1abc, Frequency: 14200000}
 
 	NewScenario(t).
@@ -977,7 +977,7 @@ func TestG2_EntrySelected_ClearsAndEntersCallsign(t *testing.T) {
 // Post: active field = callsign; A1 effects with that callsign; view updated.
 
 func TestG3_SelectBestMatchOnFrequency_EntersCallsign(t *testing.T) {
-	dl1abc, _ := model.ParseCallsign("DL1ABC")
+	dl1abc := model.MustParseCallsign("DL1ABC")
 	frame := model.CallinfoFrame{
 		Supercheck: []model.AnnotatedCallsign{{Callsign: dl1abc}},
 	}
@@ -995,8 +995,8 @@ func TestG3_SelectBestMatchOnFrequency_EntersCallsign(t *testing.T) {
 // Post: same as G3 with that match's callsign.
 
 func TestG4_SelectMatchByIndex_EntersCallsign(t *testing.T) {
-	dl1abc, _ := model.ParseCallsign("DL1ABC")
-	dl2xyz, _ := model.ParseCallsign("DL2XYZ")
+	dl1abc := model.MustParseCallsign("DL1ABC")
+	dl2xyz := model.MustParseCallsign("DL2XYZ")
 	frame := model.CallinfoFrame{
 		Supercheck: []model.AnnotatedCallsign{
 			{Callsign: dl1abc},
@@ -1256,7 +1256,7 @@ func TestI5_RefreshPreviewsAfterLog(t *testing.T) {
 // Post: claimedSerial[VFO1] = editQSO.MyNumber; restored on leaveEditMode.
 
 func TestI6_EditMode_OwnsSerialSlot(t *testing.T) {
-	dl1abc, _ := model.ParseCallsign("DL1ABC")
+	dl1abc := model.MustParseCallsign("DL1ABC")
 	qso := model.QSO{
 		Callsign: dl1abc,
 		MyNumber: 7,
@@ -1715,7 +1715,7 @@ func TestN3_LastNumber_IsPerVFO(t *testing.T) {
 }
 
 func TestN3_LastNumber_NotUpdatedByEdit(t *testing.T) {
-	dl2xyz, _ := model.ParseCallsign("DL2XYZ")
+	dl2xyz := model.MustParseCallsign("DL2XYZ")
 	s := NewScenario(t).WithClassicExchange().WithNextQSONumber(6)
 	logClassicQSO(s, "DL1ABC")
 	require.Equal(t, model.QSONumber(6), s.controller.CurrentValues().LastNumber)
@@ -1876,7 +1876,7 @@ func TestH8_RadioChanged_SingleVFO_VFO2Focused_ReleasesSerialClaim(t *testing.T)
 // K1b. SendQuestion blocked during edit
 
 func TestK1b_SendQuestion_DuringEdit_IsNoOp(t *testing.T) {
-	dl1abc, _ := model.ParseCallsign("DL1ABC")
+	dl1abc := model.MustParseCallsign("DL1ABC")
 	qso := model.QSO{
 		Callsign:      dl1abc,
 		MyNumber:      7,
@@ -1896,7 +1896,7 @@ func TestK1b_SendQuestion_DuringEdit_IsNoOp(t *testing.T) {
 }
 
 func TestK1b_SendQuestion_DuringEdit_KeyerNotCalled(t *testing.T) {
-	dl1abc, _ := model.ParseCallsign("DL1ABC")
+	dl1abc := model.MustParseCallsign("DL1ABC")
 	qso := model.QSO{
 		Callsign:      dl1abc,
 		MyNumber:      7,
@@ -1918,7 +1918,7 @@ func TestK1b_SendQuestion_DuringEdit_KeyerNotCalled(t *testing.T) {
 // K2b. RepeatLastTransmission blocked during edit
 
 func TestK2b_RepeatLastTransmission_DuringEdit_IsNoOp(t *testing.T) {
-	dl1abc, _ := model.ParseCallsign("DL1ABC")
+	dl1abc := model.MustParseCallsign("DL1ABC")
 	qso := model.QSO{
 		Callsign:      dl1abc,
 		MyNumber:      7,
@@ -1940,7 +1940,7 @@ func TestK2b_RepeatLastTransmission_DuringEdit_IsNoOp(t *testing.T) {
 // F3c. NextESMStep blocked during edit
 
 func TestF3c_NextESMStep_DuringEdit_IsNoOp(t *testing.T) {
-	dl1abc, _ := model.ParseCallsign("DL1ABC")
+	dl1abc := model.MustParseCallsign("DL1ABC")
 	qso := model.QSO{
 		Callsign:      dl1abc,
 		MyNumber:      7,
@@ -1999,7 +1999,7 @@ func TestF3e_NextESMStep_SP_ExchangeValid_Logs(t *testing.T) {
 
 func TestE4_SaveEditedQSO_PreservesOriginalTimeAndWorkmode(t *testing.T) {
 	editTime := time.Date(2025, time.March, 15, 10, 30, 0, 0, time.UTC)
-	dl1abc, _ := model.ParseCallsign("DL1ABC")
+	dl1abc := model.MustParseCallsign("DL1ABC")
 	qso := model.QSO{
 		Callsign:      dl1abc,
 		MyNumber:      7,
@@ -2202,7 +2202,7 @@ func TestI11_DualVFO_CommittedSerial_RecycledAfterClear(t *testing.T) {
 // I12. Edit mode does not interact with committed state
 
 func TestI12_EditMode_CommittedNotAffected(t *testing.T) {
-	dl1abc, _ := model.ParseCallsign("DL1ABC")
+	dl1abc := model.MustParseCallsign("DL1ABC")
 	qso := model.QSO{
 		Callsign:      dl1abc,
 		MyNumber:      3,
@@ -2276,7 +2276,7 @@ func TestL3b_SO2V_WorkmodeLabel_CorrectAfterWorkmodeChanged(t *testing.T) {
 // Note: Clear() calls vfoSpy.Refresh(), which pins the rig to 14050000/20m/CW,
 // therefore an SSB spot is the case that commands a mode.
 func TestG7_EntrySelected_OnUnfocusedVFO_MovesTheFocus(t *testing.T) {
-	dl1abc, _ := model.ParseCallsign("DL1ABC")
+	dl1abc := model.MustParseCallsign("DL1ABC")
 	entry := model.BandmapEntry{Call: dl1abc, Frequency: 14200000, Band: model.Band20m, Mode: model.ModeSSB}
 
 	NewScenario(t).
@@ -2297,7 +2297,7 @@ func TestG7_EntrySelected_OnUnfocusedVFO_MovesTheFocus(t *testing.T) {
 // Post: the SSB spot commands SSB; the CW spot commands no mode.
 // Invariants: the frequency is commanded in both cases.
 func TestG8_EntrySelected_CommandsTheModeOfTheSpot(t *testing.T) {
-	dl1abc, _ := model.ParseCallsign("DL1ABC")
+	dl1abc := model.MustParseCallsign("DL1ABC")
 	ssbEntry := model.BandmapEntry{Call: dl1abc, Frequency: 14200000, Band: model.Band20m, Mode: model.ModeSSB}
 	cwEntry := model.BandmapEntry{Call: dl1abc, Frequency: 14200000, Band: model.Band20m, Mode: model.ModeCW}
 

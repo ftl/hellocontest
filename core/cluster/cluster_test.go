@@ -1,6 +1,7 @@
 package cluster
 
 import (
+	"errors"
 	"fmt"
 	"net"
 	"sync"
@@ -8,6 +9,8 @@ import (
 	"time"
 
 	"github.com/ftl/hamradio/bandplan"
+	"github.com/ftl/hamradio/callsign"
+	"github.com/ftl/hamradio/dxcc"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
@@ -146,6 +149,7 @@ func TestClusters_UpdatesTheViewOnTheUIThread(t *testing.T) {
 		[]model.SpotSource{{Name: "test", HostAddress: "localhost:7373"}},
 		new(bandmapSpy), bandplan.IARURegion1, nil, staticTestClock{}, time.Minute,
 		func(f func()) { pending = append(pending, f) },
+		model.CallsignParserFunc(callsign.Parse),
 	)
 	clusters.SetView(view)
 	require.Empty(t, view.entries, "the view belongs to the thread of the user interface")
@@ -182,4 +186,25 @@ func (v *spotSourceViewSpy) SetSpotSourceEnabled(name string, enabled bool) {
 		v.enabled = make(map[string]bool)
 	}
 	v.enabled[name] = enabled
+}
+
+type dxccFinderStub struct{}
+
+func (dxccFinderStub) Find(string) (dxcc.Prefix, bool) {
+	return dxcc.Prefix{PrimaryPrefix: "DL", Continent: "EU"}, true
+}
+
+func TestCluster_findSpotterRegionUsesTheCallsignParser(t *testing.T) {
+	c := &cluster{parent: &Clusters{entities: dxccFinderStub{}, callsignParser: model.CallsignParserFunc(callsign.Parse)}}
+
+	country, continent, ok := c.findSpotterRegion("DL1ABC-#")
+	assert.True(t, ok)
+	assert.Equal(t, "DL", country)
+	assert.Equal(t, "EU", continent)
+
+	c.parent.callsignParser = model.CallsignParserFunc(func(string) (model.Callsign, error) {
+		return model.Callsign{}, errors.New("failing parser")
+	})
+	_, _, ok = c.findSpotterRegion("DL1ABC-#")
+	assert.False(t, ok)
 }

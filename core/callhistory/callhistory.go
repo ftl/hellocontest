@@ -21,10 +21,11 @@ const (
 	Exch1Field = "Exch1"
 )
 
-func New(availabilityCallback AvailabilityCallback) *Finder {
+func New(availabilityCallback AvailabilityCallback, callsignParser model.CallsignParser) *Finder {
 	return &Finder{
 		dataLock:             new(sync.Mutex),
 		availabilityCallback: availabilityCallback,
+		callsignParser:       callsignParser,
 	}
 }
 
@@ -35,6 +36,7 @@ type Finder struct {
 	dataLock *sync.Mutex
 
 	availabilityCallback AvailabilityCallback
+	callsignParser       model.CallsignParser
 
 	listeners []any
 
@@ -130,7 +132,7 @@ func (f *Finder) AvailableFor(fieldIndex int) bool {
 }
 
 func (f *Finder) FindEntry(s string) (model.AnnotatedCallsign, bool) {
-	searchCallsign, err := model.ParseCallsign(s)
+	searchCallsign, err := f.callsignParser.Parse(s)
 	if err != nil {
 		log.Print(err)
 		return model.AnnotatedCallsign{}, false
@@ -148,7 +150,7 @@ func (f *Finder) FindEntry(s string) (model.AnnotatedCallsign, bool) {
 			continue
 		}
 
-		result, err := toAnnotatedCallsign(entry)
+		result, err := toAnnotatedCallsign(entry, f.callsignParser)
 		if err != nil {
 			log.Print(err)
 			return model.AnnotatedCallsign{}, false
@@ -171,7 +173,7 @@ func (f *Finder) Find(s string) ([]model.AnnotatedCallsign, error) {
 
 	result := make([]model.AnnotatedCallsign, 0, len(matches))
 	for _, match := range matches {
-		annotatedCallsign, err := toAnnotatedCallsign(match)
+		annotatedCallsign, err := toAnnotatedCallsign(match, f.callsignParser)
 		if err != nil {
 			log.Print(err)
 			continue
@@ -186,10 +188,10 @@ func (f *Finder) Find(s string) ([]model.AnnotatedCallsign, error) {
 	return result, nil
 }
 
-func toAnnotatedCallsign(match scp.Match) (model.AnnotatedCallsign, error) {
-	cs, err := model.ParseCallsign(match.Key())
+func toAnnotatedCallsign(match scp.Match, parser model.CallsignParser) (model.AnnotatedCallsign, error) {
+	cs, err := parser.Parse(match.Key())
 	if err != nil {
-		return model.AnnotatedCallsign{}, nil
+		return model.AnnotatedCallsign{}, err
 	}
 	return model.AnnotatedCallsign{
 		Callsign:   cs,

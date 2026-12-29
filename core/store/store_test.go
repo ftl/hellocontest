@@ -5,14 +5,17 @@ import (
 	"testing"
 	"time"
 
+	"github.com/ftl/hamradio/callsign"
 	"github.com/ftl/hamradio/locator"
 	"github.com/ftl/hellocontest/core/model"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
 
+var testParser = model.CallsignParserFunc(callsign.Parse)
+
 func TestFileStore_ReadV0File(t *testing.T) {
-	fs := NewFileStore("testdata/v0.testlog")
+	fs := NewFileStore("testdata/v0.testlog", testParser)
 	qsos, _, _, _, _, err := fs.ReadAll()
 	require.NoError(t, err)
 
@@ -27,7 +30,7 @@ func TestFileStore_EmptyFileUsesV0Format(t *testing.T) {
 	require.NoError(t, err)
 	defer os.Remove(tmpFile.Name())
 
-	fs := NewFileStore(tmpFile.Name())
+	fs := NewFileStore(tmpFile.Name(), testParser)
 
 	assert.IsType(t, new(v0Format), fs.format)
 }
@@ -37,7 +40,7 @@ func TestFileStore_ClearUsesLatestFormat(t *testing.T) {
 	require.NoError(t, err)
 	defer os.Remove(tmpFile.Name())
 
-	fs := NewFileStore(tmpFile.Name())
+	fs := NewFileStore(tmpFile.Name(), testParser)
 	fs.format = new(unknownFormat)
 	err = fs.Clear()
 
@@ -53,6 +56,7 @@ func TestFileStore_V1QSORoundtrip(t *testing.T) {
 	fs := &FileStore{
 		filename: tmpFile.Name(),
 		format:   new(v1Format),
+		parser:   testParser,
 	}
 	err = fs.format.Clear(&pbReadWriter{writer: tmpFile})
 	require.NoError(t, err)
@@ -92,6 +96,7 @@ func TestFileStore_V1StationRoundtrip(t *testing.T) {
 	fs := &FileStore{
 		filename: tmpFile.Name(),
 		format:   new(v1Format),
+		parser:   testParser,
 	}
 	err = fs.format.Clear(&pbReadWriter{writer: tmpFile})
 	require.NoError(t, err)
@@ -130,6 +135,7 @@ func TestFileStore_V1ContestRoundtrip(t *testing.T) {
 	fs := &FileStore{
 		filename: tmpFile.Name(),
 		format:   new(v1Format),
+		parser:   testParser,
 	}
 	err = fs.format.Clear(&pbReadWriter{writer: tmpFile})
 	require.NoError(t, err)
@@ -161,6 +167,7 @@ func TestFileStore_V1KeyerRoundtrip(t *testing.T) {
 	fs := &FileStore{
 		filename: tmpFile.Name(),
 		format:   new(v1Format),
+		parser:   testParser,
 	}
 	err = fs.format.Clear(&pbReadWriter{writer: tmpFile})
 	require.NoError(t, err)
@@ -192,6 +199,7 @@ func TestFileStore_V1QTCRoundtrip(t *testing.T) {
 	fs := &FileStore{
 		filename: tmpFile.Name(),
 		format:   new(v1Format),
+		parser:   testParser,
 	}
 	err = fs.format.Clear(&pbReadWriter{writer: tmpFile})
 	require.NoError(t, err)

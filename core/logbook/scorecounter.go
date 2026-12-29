@@ -18,6 +18,7 @@ type scoreCounter struct {
 	activeBands    map[model.Band]bool
 	activeModes    map[model.Mode]bool
 	prefixDatabase prefixDatabase
+	callsignParser model.CallsignParser
 	valid          bool
 
 	multiProperties []conval.Property
@@ -32,7 +33,7 @@ type scoreCounter struct {
 	timeSheetFactory func() convalTimeSheet
 }
 
-func newScoreCounter(settings model.Settings, entities DXCCEntities) *scoreCounter {
+func newScoreCounter(settings model.Settings, entities DXCCEntities, callsignParser model.CallsignParser) *scoreCounter {
 	result := &scoreCounter{
 		score:          model.NewScore(),
 		counter:        new(nullCounter),
@@ -40,6 +41,7 @@ func newScoreCounter(settings model.Settings, entities DXCCEntities) *scoreCount
 		activeBands:    make(map[model.Band]bool),
 		activeModes:    make(map[model.Mode]bool),
 		prefixDatabase: prefixDatabase{entities},
+		callsignParser: callsignParser,
 	}
 	result.counterFactory = result.newConvalCounter
 	result.timeSheetFactory = result.newConvalTimeSheet
@@ -274,7 +276,7 @@ func (c *scoreCounter) toConvalQSO(qso model.QSO) conval.QSO {
 }
 
 func (c *scoreCounter) toQSOExchange(fields []conval.ExchangeField, values []string) conval.QSOExchange {
-	return conval.ParseExchange(fields, values, c.prefixDatabase, c.contestDefinition)
+	return conval.ParseExchange(fields, values, c.prefixDatabase, c.callsignParser, c.contestDefinition)
 }
 
 func toConvalExchangeFields(fields []model.ExchangeField) []conval.ExchangeField {

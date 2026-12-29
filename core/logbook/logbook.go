@@ -44,18 +44,21 @@ type Logbook struct {
 	bandRule    conval.BandRule
 	entities    DXCCEntities
 	qtcsEnabled bool
+
+	callsignParser model.CallsignParser
 }
 
-func NewLogbook(clock model.Clock, settings model.Settings, entities DXCCEntities) *Logbook {
+func NewLogbook(clock model.Clock, settings model.Settings, entities DXCCEntities, callsignParser model.CallsignParser) *Logbook {
 	result := &Logbook{
-		clock:        clock,
-		writer:       new(nullWriter),
-		dataLock:     new(sync.RWMutex),
-		scoreCounter: newScoreCounter(settings, entities),
-		dupes:        make(dupeIndex),
-		worked:       make(dupeIndex),
-		callsigns:    scp.NewDatabase(),
-		entities:     entities,
+		clock:          clock,
+		writer:         new(nullWriter),
+		dataLock:       new(sync.RWMutex),
+		scoreCounter:   newScoreCounter(settings, entities, callsignParser),
+		dupes:          make(dupeIndex),
+		worked:         make(dupeIndex),
+		callsigns:      scp.NewDatabase(),
+		entities:       entities,
+		callsignParser: callsignParser,
 	}
 
 	result.clear(1000, 0)
@@ -853,14 +856,14 @@ func (l *Logbook) Find(s string) ([]model.AnnotatedCallsign, error) {
 		return nil, err
 	}
 
-	return toAnnotatedCallsigns(matches), nil
+	return toAnnotatedCallsigns(matches, l.callsignParser), nil
 }
 
-func toAnnotatedCallsigns(matches []scp.Match) []model.AnnotatedCallsign {
+func toAnnotatedCallsigns(matches []scp.Match, parser model.CallsignParser) []model.AnnotatedCallsign {
 	result := make([]model.AnnotatedCallsign, 0, len(matches))
 
 	for _, match := range matches {
-		annotatedCallsign, err := toAnnotatedCallsign(match)
+		annotatedCallsign, err := toAnnotatedCallsign(match, parser)
 		if err != nil {
 			log.Print(err)
 			continue
@@ -871,10 +874,10 @@ func toAnnotatedCallsigns(matches []scp.Match) []model.AnnotatedCallsign {
 	return result
 }
 
-func toAnnotatedCallsign(match scp.Match) (model.AnnotatedCallsign, error) {
-	cs, err := model.ParseCallsign(match.Key())
+func toAnnotatedCallsign(match scp.Match, parser model.CallsignParser) (model.AnnotatedCallsign, error) {
+	cs, err := parser.Parse(match.Key())
 	if err != nil {
-		return model.AnnotatedCallsign{}, nil
+		return model.AnnotatedCallsign{}, err
 	}
 	return model.AnnotatedCallsign{
 		Callsign:   cs,

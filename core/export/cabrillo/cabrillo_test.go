@@ -15,8 +15,8 @@ import (
 
 func TestQsoLine(t *testing.T) {
 	template := template.Must(template.New("").Parse("{{.QRG}} {{.Mode}} {{.Date}} {{.Time}} {{.MyCall}} {{.MyExchange}} {{.TheirCall}} {{.TheirExchange}}"))
-	myCall, _ := model.ParseCallsign("AA1ZZZ")
-	theirCall, _ := model.ParseCallsign("S50A")
+	myCall := model.MustParseCallsign("AA1ZZZ")
+	theirCall := model.MustParseCallsign("S50A")
 	testCases := []struct {
 		desc     string
 		qso      model.QSO

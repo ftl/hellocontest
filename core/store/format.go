@@ -11,7 +11,7 @@ import (
 )
 
 type fileFormat interface {
-	ReadAll(pbReader) ([]model.QSO, *model.Station, *model.Contest, *model.KeyerSettings, []model.QTC, error)
+	ReadAll(pbReader, model.CallsignParser) ([]model.QSO, *model.Station, *model.Contest, *model.KeyerSettings, []model.QTC, error)
 	WriteQSO(pbWriter, model.QSO) error
 	WriteStation(pbWriter, model.Station) error
 	WriteContest(pbWriter, model.Contest) error
@@ -59,7 +59,7 @@ type unknownFormat struct {
 	err error
 }
 
-func (f *unknownFormat) ReadAll(pbReader) ([]model.QSO, *model.Station, *model.Contest, *model.KeyerSettings, []model.QTC, error) {
+func (f *unknownFormat) ReadAll(pbReader, model.CallsignParser) ([]model.QSO, *model.Station, *model.Contest, *model.KeyerSettings, []model.QTC, error) {
 	return nil, nil, nil, nil, nil, f.err
 }
 
@@ -91,7 +91,7 @@ type v0Format struct {
 	filename string
 }
 
-func (f *v0Format) ReadAll(r pbReader) ([]model.QSO, *model.Station, *model.Contest, *model.KeyerSettings, []model.QTC, error) {
+func (f *v0Format) ReadAll(r pbReader, parser model.CallsignParser) ([]model.QSO, *model.Station, *model.Contest, *model.KeyerSettings, []model.QTC, error) {
 	qsos := []model.QSO{}
 	var pbQSO pb.QSO
 	for {
@@ -101,7 +101,7 @@ func (f *v0Format) ReadAll(r pbReader) ([]model.QSO, *model.Station, *model.Cont
 		} else if err != nil {
 			return nil, nil, nil, nil, nil, err
 		}
-		qso, err := pb.ToQSO(&pbQSO)
+		qso, err := pb.ToQSO(&pbQSO, parser)
 		if err != nil {
 			return nil, nil, nil, nil, nil, err
 		}
@@ -142,7 +142,7 @@ type v1Format struct {
 	filename string
 }
 
-func (f *v1Format) ReadAll(r pbReader) ([]model.QSO, *model.Station, *model.Contest, *model.KeyerSettings, []model.QTC, error) {
+func (f *v1Format) ReadAll(r pbReader, parser model.CallsignParser) ([]model.QSO, *model.Station, *model.Contest, *model.KeyerSettings, []model.QTC, error) {
 	var (
 		pbFormatInfo pb.FileInfo
 		pbEntry      pb.Entry
@@ -170,14 +170,14 @@ func (f *v1Format) ReadAll(r pbReader) ([]model.QSO, *model.Station, *model.Cont
 		}
 
 		if pbQSO := pbEntry.GetQso(); pbQSO != nil {
-			qso, err := pb.ToQSO(pbQSO)
+			qso, err := pb.ToQSO(pbQSO, parser)
 			if err != nil {
 				return nil, nil, nil, nil, nil, err
 			}
 			qsos = append(qsos, qso)
 		}
 		if pbStation := pbEntry.GetStation(); pbStation != nil {
-			s, err := pb.ToStation(pbStation)
+			s, err := pb.ToStation(pbStation, parser)
 			station = &s
 			if err != nil {
 				return nil, nil, nil, nil, nil, err
@@ -198,7 +198,7 @@ func (f *v1Format) ReadAll(r pbReader) ([]model.QSO, *model.Station, *model.Cont
 			}
 		}
 		if pbQTC := pbEntry.GetQtc(); pbQTC != nil {
-			qtc, err := pb.ToQTC(pbQTC)
+			qtc, err := pb.ToQTC(pbQTC, parser)
 			if err != nil {
 				return nil, nil, nil, nil, nil, err
 			}

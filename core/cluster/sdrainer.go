@@ -43,7 +43,7 @@ func newSDRainerCluster(parent *Clusters, source model.SpotSource, bandmap Bandm
 
 func openSDRainer(parent *Clusters, source model.SpotSource, bandmap Bandmap, clock model.Clock, refreshPeriod time.Duration) openClusterFunc {
 	return func(host *net.TCPAddr, username string, password string, trace bool) (clusterClient, error) {
-		client := sdrainer.NewClient(host.String())
+		client := sdrainer.NewClient(host.String(), sdrainer.WithCallsignParser(parent.callsignParser))
 		err := client.Open()
 		if err != nil {
 			return nil, err

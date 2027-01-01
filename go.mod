@@ -10,7 +10,7 @@ require (
 	github.com/ftl/hamdial v1.0.0
 	github.com/ftl/hamradio v0.3.4
 	github.com/ftl/hl-go v1.0.7
-	github.com/ftl/sdrainer v0.2.4-0.20261229184549-fc19920ed042
+	github.com/ftl/sdrainer v0.2.4-0.20270101134709-d2fcbba3a178
 	github.com/ftl/tci v0.3.2
 	github.com/ftl/wk-go v0.1.0
 	github.com/mappu/miqt v0.15.0

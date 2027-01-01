@@ -16,11 +16,11 @@ const (
 	longPressDuration = 500 * time.Millisecond
 
 	// tuning acceleration: the frequency delta per detent grows with the turn rate
-	baseTuningStep      = model.Frequency(10)   // delta per detent when turning slowly
-	maxTuningStep       = model.Frequency(300)  // delta per detent when turning at full speed
-	tuningStepIncrement = model.Frequency(10)   // the delta is rounded to a multiple of this value
-	slowTurnInterval    = 75 * time.Millisecond // detents further apart than this are considered slow
-	tuningAcceleration  = 1.6                   // exponent of the acceleration curve, > 1 means faster than linear
+	baseTuningStep      = model.Frequency(10)    // delta per detent when turning slowly
+	maxTuningStep       = model.Frequency(300)   // delta per detent when turning at full speed
+	tuningStepIncrement = model.Frequency(10)    // the delta is rounded to a multiple of this value
+	slowTurnInterval    = 150 * time.Millisecond // detents further apart than this are considered slow
+	tuningAcceleration  = 1.6                    // exponent of the acceleration curve, > 1 means faster than linear
 )
 
 type DialActions interface {
@@ -259,6 +259,8 @@ func (c *Controller) turnDelta(direction hamdial.Direction, now time.Time) model
 		step = model.Frequency(math.Round(float64(baseTuningStep)*factor/float64(tuningStepIncrement))) * tuningStepIncrement
 		step = min(step, maxTuningStep)
 	}
+
+	// log.Printf("turn: %d %v %t %0.2f", direction, interval, interval < slowTurnInterval, step)
 
 	return model.Frequency(direction) * step
 }

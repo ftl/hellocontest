@@ -467,3 +467,16 @@ func TestFrequencyIsTheRigFrequencyAfterTheTimeout(t *testing.T) {
 
 	assert.Equal(t, model.Frequency(14050000), v.baseFrequency(now.Add(pendingFrequencyTimeout+time.Millisecond)), "the rig did not follow the command")
 }
+
+func TestRefreshOnlineEmitsTheBandOfTheRig(t *testing.T) {
+	v := NewVFO(model.VFO1, "VFO 1", clock.New(), bandplan.IARURegion1, nil, func(f func()) { f() })
+	v.SetClient(new(refreshSpy))
+	spy := new(bandSpy)
+	v.Notify(spy)
+	v.VFOFrequencyChanged(model.VFO1, 14200000)
+	spy.bands = nil
+
+	v.Refresh()
+
+	assert.Equal(t, []model.Band{model.Band20m}, spy.bands)
+}

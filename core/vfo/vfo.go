@@ -106,6 +106,7 @@ func (v *VFO) Refresh() {
 		return
 	}
 	v.client.Refresh()
+	v.emitBandChanged(v.offlineClient.currentBand)
 	v.emitIncrementalTuningVisibilityChanged(model.RIT)
 	v.emitIncrementalTuningVisibilityChanged(model.XIT)
 }
